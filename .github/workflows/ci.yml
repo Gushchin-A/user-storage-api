@@ -22,7 +22,7 @@ jobs:
           cache: gradle
 
       - name: Make gradlew executable
-        run: chmod +x ./gradlewпкфвдуц
+        run: chmod +x ./gradlew
 
       - name: Build (Spotless, Tests)
         run: ./gradlew build
