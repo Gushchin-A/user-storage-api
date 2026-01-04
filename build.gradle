@@ -43,7 +43,22 @@ spotless {
 }
 
 checkstyle {
-	toolVersion = '12.3.1'
+	toolVersion = '11.0.1'
+}
+
+tasks.withType(Checkstyle).configureEach {
+	reports {
+		html.required = true
+	}
+}
+
+pmd {
+	ignoreFailures = false
+	consoleOutput = true
+	toolVersion = "7.19.0"
+	threads = 2
+	ruleSetFiles = files("config/pmd/pmd-ruleset.xml")
+	ruleSets = [] // disable default rules
 }
 
 tasks.named('test') {
