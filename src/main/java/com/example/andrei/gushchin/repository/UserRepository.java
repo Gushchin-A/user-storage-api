@@ -20,21 +20,19 @@ public class UserRepository {
         return storage.get(id);
     }
 
-    public boolean existsById(UUID id) {
-        return storage.containsKey(id);
-    }
-
-    public void create(User user) {
+    public User create(User user) {
         UUID id = UUID.randomUUID();
         user.setId(id);
         storage.put(id, user);
+
+        return user;
     }
 
     public void save(User user) {
         storage.put(user.getId(), user);
     }
 
-    public void deleteById(UUID id) {
-        storage.remove(id);
+    public boolean deleteById(UUID id) {
+        return storage.remove(id) != null;
     }
 }

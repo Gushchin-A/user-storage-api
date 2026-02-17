@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class UserService {
+    private static final String AGE_MUST_BE_POSITIVE = "Age must be positive";
     private final UserRepository userRepository;
 
     public List<User> findAll() {
@@ -35,21 +36,22 @@ public class UserService {
             throw new BadRequestException("Age is required");
         }
 
-        userRepository.create(userData);
+        if (userData.getAge() <= 0) {
+            throw new BadRequestException(AGE_MUST_BE_POSITIVE);
+        }
 
-        return userData;
+        return userRepository.create(userData);
     }
 
     public User update(UUID id, User userPatch) {
-        if (!userRepository.existsById(id)) {
-            throw new UserNotFoundException(id);
-        }
-
         if (userPatch.getName() == null && userPatch.getAge() == null) {
             throw new BadRequestException("Name or Age is required");
         }
 
         User toBeUpdate = userRepository.findById(id);
+        if (toBeUpdate == null) {
+            throw new UserNotFoundException(id);
+        }
 
         if (userPatch.getName() != null) {
             if (userPatch.getName().isBlank()) {
@@ -59,6 +61,9 @@ public class UserService {
         }
 
         if (userPatch.getAge() != null) {
+            if (userPatch.getAge() <= 0) {
+                throw new BadRequestException(AGE_MUST_BE_POSITIVE);
+            }
             toBeUpdate.setAge(userPatch.getAge());
         }
 
@@ -68,10 +73,8 @@ public class UserService {
     }
 
     public void deleteById(UUID id) {
-        if (!userRepository.existsById(id)) {
+        if (!userRepository.deleteById(id)) {
             throw new UserNotFoundException(id);
         }
-
-        userRepository.deleteById(id);
     }
 }
