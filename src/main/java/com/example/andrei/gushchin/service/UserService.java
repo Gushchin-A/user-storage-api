@@ -15,6 +15,9 @@ public class UserService {
     private static final String AGE_MUST_BE_POSITIVE = "Age must be positive";
     private static final String ID_IS_REQUIRED = "Id is required";
     private static final String USER_DATA_IS_REQUIRED = "User data is required";
+    private static final String NAME_OR_AGE_IS_REQUIRED = "Name or Age is required";
+    private static final String NAME_IS_REQUIRED = "Name is required";
+    private static final String AGE_IS_REQUIRED = "Age is required";
 
     private final UserRepository userRepository;
 
@@ -41,11 +44,11 @@ public class UserService {
         }
 
         if (userData.getName() == null || userData.getName().isBlank()) {
-            throw new BadRequestException("Name is required");
+            throw new BadRequestException(NAME_IS_REQUIRED);
         }
 
         if (userData.getAge() == null) {
-            throw new BadRequestException("Age is required");
+            throw new BadRequestException(AGE_IS_REQUIRED);
         }
 
         if (userData.getAge() <= 0) {
@@ -65,11 +68,11 @@ public class UserService {
         }
 
         if (userPatch.getName() == null && userPatch.getAge() == null) {
-            throw new BadRequestException("Name or Age is required");
+            throw new BadRequestException(NAME_OR_AGE_IS_REQUIRED);
         }
 
-        User toBeUpdate = userRepository.findById(id);
-        if (toBeUpdate == null) {
+        User toBeUpdated = userRepository.findById(id);
+        if (toBeUpdated == null) {
             throw new UserNotFoundException(id);
         }
 
@@ -77,19 +80,17 @@ public class UserService {
             if (userPatch.getName().isBlank()) {
                 throw new BadRequestException("Name cannot be blank");
             }
-            toBeUpdate.setName(userPatch.getName());
+            toBeUpdated.setName(userPatch.getName());
         }
 
         if (userPatch.getAge() != null) {
             if (userPatch.getAge() <= 0) {
                 throw new BadRequestException(AGE_MUST_BE_POSITIVE);
             }
-            toBeUpdate.setAge(userPatch.getAge());
+            toBeUpdated.setAge(userPatch.getAge());
         }
 
-        userRepository.save(toBeUpdate);
-
-        return toBeUpdate;
+        return userRepository.save(toBeUpdated);
     }
 
     public void deleteById(UUID id) {

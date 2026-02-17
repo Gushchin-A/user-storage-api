@@ -28,8 +28,10 @@ public class UserRepository {
         return user;
     }
 
-    public void save(User user) {
+    public User save(User user) {
         storage.put(user.getId(), user);
+
+        return user;
     }
 
     public boolean deleteById(UUID id) {
