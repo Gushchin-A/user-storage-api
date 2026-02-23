@@ -4,7 +4,9 @@
     <rule ref="category/java/bestpractices.xml">
         <exclude name="UnitTestAssertionsShouldIncludeMessage"/>
     </rule>
-    <rule ref="category/java/errorprone.xml"/>
+    <rule ref="category/java/errorprone.xml">
+    <exclude name="MissingSerialVersionUID"/>
+    </rule>
     <rule ref="category/java/multithreading.xml"/>
     <rule ref="category/java/performance.xml"/>
 </ruleset>

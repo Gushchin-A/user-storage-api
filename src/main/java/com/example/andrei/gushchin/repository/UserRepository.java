@@ -21,15 +21,13 @@ public class UserRepository {
     }
 
     public User create(User user) {
-        UUID id = UUID.randomUUID();
-        user.setId(id);
-        storage.put(id, user);
+        storage.put(user.id(), user);
 
         return user;
     }
 
     public User save(User user) {
-        storage.put(user.getId(), user);
+        storage.put(user.id(), user);
 
         return user;
     }
