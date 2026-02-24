@@ -27,11 +27,8 @@ public class UserController {
     private final UserService userService;
 
     @GetMapping("/users")
-    public ResponseEntity<List<UserResponse>> findAll() {
-        List<UserResponse> response =
-                userService.findAll().stream().map(UserMapper::toResponse).toList();
-
-        return ResponseEntity.ok(response);
+    public List<UserResponse> findAll() {
+        return userService.findAll().stream().map(UserMapper::toResponse).toList();
     }
 
     @GetMapping("/users/{id}")
