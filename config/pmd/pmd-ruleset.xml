@@ -3,6 +3,7 @@
     <description>PMD rules for my CRUD project</description>
     <rule ref="category/java/bestpractices.xml">
         <exclude name="UnitTestAssertionsShouldIncludeMessage"/>
+        <exclude name="UnitTestContainsTooManyAsserts"/>
     </rule>
     <rule ref="category/java/errorprone.xml">
     <exclude name="MissingSerialVersionUID"/>
