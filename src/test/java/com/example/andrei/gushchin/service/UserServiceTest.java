@@ -170,8 +170,6 @@ class UserServiceTest {
 
         when(userRepository.deleteById(id)).thenReturn(false);
         assertThrows(NoSuchElementException.class, () -> userService.deleteById(id));
-
-        verify(userRepository);
     }
 
     @Test

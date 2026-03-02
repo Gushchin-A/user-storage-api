@@ -43,7 +43,7 @@ public class UserController {
         User user = userService.create(createUserRequest);
         UserResponse response = UserMapper.toResponse(user);
 
-        return ResponseEntity.created(URI.create("/api/v1/user/" + response.id()))
+        return ResponseEntity.created(URI.create("/api/v1/users/" + response.id()))
                 .body(response);
     }
 

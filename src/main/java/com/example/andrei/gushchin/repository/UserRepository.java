@@ -35,4 +35,8 @@ public class UserRepository {
     public boolean deleteById(UUID id) {
         return storage.remove(id) != null;
     }
+
+    public void clear() {
+        storage.clear();
+    }
 }
