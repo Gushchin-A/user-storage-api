@@ -35,36 +35,45 @@ class UserServiceTest {
 
     @Test
     void findAllReturnListFromRepository() {
-        User u1 = new User(UUID.randomUUID(), RAYMOND, AGE_52);
-        User u2 = new User(UUID.randomUUID(), TERRY, AGE_40);
-        List<User> expected = List.of(u1, u2);
+        // given
+        User user1 = new User(UUID.randomUUID(), RAYMOND, AGE_52);
+        User user2 = new User(UUID.randomUUID(), TERRY, AGE_40);
+        List<User> expected = List.of(user1, user2);
         when(userRepository.findAll()).thenReturn(expected);
 
+        // when
         List<User> actual = userService.findAll();
 
+        // then
         assertEquals(expected, actual);
         verify(userRepository).findAll();
     }
 
     @Test
     void findIdReturnUserFromRepository() {
+        // given
         UUID id = UUID.randomUUID();
         User expected = new User(id, RAYMOND, AGE_52);
         when(userRepository.findById(id)).thenReturn(expected);
 
+        // when
         User actual = userService.findById(id);
 
+        // then
         assertEquals(expected, actual);
         verify(userRepository).findById(id);
     }
 
     @Test
     void createUserReturnCreatedUserFromRepository() {
+        // given
         CreateUserRequest request = new CreateUserRequest(ROSA, AGE_25);
         when(userRepository.create(any(User.class))).thenAnswer(invocationOnMock -> invocationOnMock.getArgument(0));
 
+        // when
         User created = userService.create(request);
 
+        // then
         assertEquals(ROSA, created.name());
         assertEquals(AGE_25, created.age());
         verify(userRepository).create(any(User.class));
@@ -117,6 +126,7 @@ class UserServiceTest {
 
     @Test
     void updateChangeOnlyTransferredFields() {
+        // given
         UUID id = UUID.randomUUID();
         User existing = new User(id, OLD, AGE_25);
         UpdateUserRequest patch = new UpdateUserRequest(NEW, null);
@@ -124,8 +134,10 @@ class UserServiceTest {
         when(userRepository.findById(id)).thenReturn(existing);
         when(userRepository.save(any(User.class))).thenAnswer(invocationOnMock -> invocationOnMock.getArgument(0));
 
+        // when
         User updated = userService.update(id, patch);
 
+        // then
         verify(userRepository).findById(id);
         verify(userRepository).save(any(User.class));
         assertEquals(id, updated.id());
@@ -140,7 +152,6 @@ class UserServiceTest {
 
         when(userRepository.findById(id)).thenReturn(null);
         assertThrows(NoSuchElementException.class, () -> userService.update(id, patch));
-
         verify(userRepository).findById(id);
     }
 
@@ -150,15 +161,14 @@ class UserServiceTest {
         UpdateUserRequest patch = new UpdateUserRequest(null, null);
 
         assertThrows(IllegalArgumentException.class, () -> userService.update(id, patch));
-
         verifyNoInteractions(userRepository);
     }
 
     @Test
     void deleteByIdCallRepositoryWhenUserDeleted() {
         UUID id = UUID.randomUUID();
-
         when(userRepository.deleteById(id)).thenReturn(true);
+
         userService.deleteById(id);
 
         verify(userRepository).deleteById(id);
@@ -170,6 +180,7 @@ class UserServiceTest {
 
         when(userRepository.deleteById(id)).thenReturn(false);
         assertThrows(NoSuchElementException.class, () -> userService.deleteById(id));
+        verify(userRepository).deleteById(id);
     }
 
     @Test
