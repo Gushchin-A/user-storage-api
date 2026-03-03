@@ -53,7 +53,7 @@ class UserControllerIT {
 
     @BeforeEach
     void setUp() {
-        userRepository.clear();
+        userRepository.findAll().forEach(user -> userRepository.deleteById(user.id()));
     }
 
     @Test
