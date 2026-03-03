@@ -15,7 +15,6 @@ import com.jayway.jsonpath.JsonPath;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Objects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -86,16 +85,7 @@ class UserControllerIT {
 
     @Test
     void getUserReturnCreatedUser() throws Exception {
-        String requestBody = readJson(CREATE_USER_ROSA_JSON);
-
-        String responseCreatedUser = mockMvc.perform(
-                        post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
-                .andExpect(status().isCreated())
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
-
-        String id = JsonPath.read(responseCreatedUser, ID_FIELD);
+        String id = createUserAndReturnId();
 
         mockMvc.perform(get(USER_URL + id))
                 .andExpect(status().isOk())
@@ -107,16 +97,7 @@ class UserControllerIT {
 
     @Test
     void updateUserChangeOnlyTransferFields() throws Exception {
-        String requestBody = readJson(CREATE_USER_ROSA_JSON);
-
-        String responseCreatedUser = mockMvc.perform(
-                        post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
-                .andExpect(status().isCreated())
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
-
-        String id = JsonPath.read(responseCreatedUser, ID_FIELD);
+        String id = createUserAndReturnId();
         String patchRequest = readJson(USER_PATCH_NAME);
 
         mockMvc.perform(patch(USER_URL + id)
@@ -135,16 +116,7 @@ class UserControllerIT {
 
     @Test
     void updateUserChangeNameAndAgeFields() throws Exception {
-        String requestBody = readJson(CREATE_USER_ROSA_JSON);
-
-        String responseCreatedUser = mockMvc.perform(
-                        post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
-                .andExpect(status().isCreated())
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
-
-        String id = JsonPath.read(responseCreatedUser, ID_FIELD);
+        String id = createUserAndReturnId();
         String patchRequest = readJson(USER_PATCH_NAME_AGE);
 
         mockMvc.perform(patch(USER_URL + id)
@@ -163,8 +135,21 @@ class UserControllerIT {
 
     @Test
     void deleteUserThenUserNotFound() throws Exception {
-        String requestBody = readJson(CREATE_USER_ROSA_JSON);
+        String id = createUserAndReturnId();
+        mockMvc.perform(delete(USER_URL + id)).andExpect(status().isNoContent());
+    }
 
+    private String readJson(String path) throws IOException {
+        try (InputStream inputStream = UserControllerIT.class.getResourceAsStream("/" + path)) {
+            if (inputStream == null) {
+                throw new IOException("Test JSON resource not found: " + path);
+            }
+            return new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private String createUserAndReturnId() throws Exception {
+        String requestBody = readJson(CREATE_USER_ROSA_JSON);
         String responseCreatedUser = mockMvc.perform(
                         post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
                 .andExpect(status().isCreated())
@@ -172,14 +157,6 @@ class UserControllerIT {
                 .getResponse()
                 .getContentAsString();
 
-        String id = JsonPath.read(responseCreatedUser, ID_FIELD);
-
-        mockMvc.perform(delete(USER_URL + id)).andExpect(status().isNoContent());
-    }
-
-    private String readJson(String path) throws IOException {
-        try (InputStream inputStream = Objects.requireNonNull(UserControllerIT.class.getResourceAsStream("/" + path))) {
-            return new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
-        }
+        return JsonPath.read(responseCreatedUser, ID_FIELD);
     }
 }

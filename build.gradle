@@ -67,6 +67,7 @@ pmd {
 }
 
 jacocoTestReport {
+	dependsOn test
 	reports {
 		html.required = true
 	}
@@ -78,6 +79,7 @@ jacocoTestReport {
 }
 
 jacocoTestCoverageVerification {
+	dependsOn test
 	violationRules {
 		rule {
 			limit {

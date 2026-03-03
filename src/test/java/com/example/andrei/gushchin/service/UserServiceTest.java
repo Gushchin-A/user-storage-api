@@ -91,7 +91,7 @@ class UserServiceTest {
     }
 
     @Test
-    void createUserWithAgeIsNegativeOrZeo() {
+    void createUserWithAgeIsNegativeOrZero() {
         CreateUserRequest request1 = new CreateUserRequest(ROSA, NEGATIVE_10);
         CreateUserRequest request2 = new CreateUserRequest(ROSA, ZERO);
 
