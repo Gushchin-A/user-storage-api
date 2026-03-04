@@ -330,7 +330,11 @@
         </module>
         <module name="SuppressionXpathSingleFilter">
             <property name="checks" value="MagicNumber"/>
-            <property name="files" value=".*(Test|test)\.java$"/>
+            <property name="files" value=".*src/test/java/.*"/>
+        </module>
+        <module name="SuppressionXpathSingleFilter">
+            <property name="checks" value="VisibilityModifier"/>
+            <property name="files" value=".*src/test/java/.*"/>
         </module>
         <module name="InnerTypeLast"/>
         <!--<module name="InterfaceIsType"/>-->

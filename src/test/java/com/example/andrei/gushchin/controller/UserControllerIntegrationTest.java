@@ -48,7 +48,7 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
 
     @Test
     void findAllReturnStatusOkAndArrayJson() throws Exception {
-        mvc().perform(get(BASE_URL))
+        mockMvc.perform(get(BASE_URL))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$").isArray());
@@ -57,7 +57,7 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     @Test
     void createUserReturnCreatedJsonObject() throws Exception {
         String requestBody = readJson(CREATE_USER_ROSA_JSON);
-        mvc().perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        mockMvc.perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
                 .andExpect(status().isCreated())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(content().json(readJson(CREATE_USER_ROSA_JSON)))
@@ -67,7 +67,7 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     @Test
     void createUserReturnLocationHeaders() throws Exception {
         String requestBody = readJson(CREATE_USER_ROSA_JSON);
-        mvc().perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        mockMvc.perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists(LOCATION))
                 .andExpect(header().string(LOCATION, startsWith(BASE_URL)));
@@ -77,10 +77,27 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     void getUserReturnCreatedUser() throws Exception {
         String id = createUserAndReturnId();
 
-        mvc().perform(get(USER_URL + id))
+        mockMvc.perform(get(USER_URL + id))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath(NAME_FIELD).value(ROSA))
+                .andExpect(jsonPath(AGE_FIELD).value(AGE_20))
+                .andExpect(jsonPath(ID_FIELD).value(id));
+    }
+
+    @Test
+    void updateUserReturnUpdatedUser() throws Exception {
+        // given
+        String id = createUserAndReturnId();
+        String patchRequest = readJson(USER_PATCH_NAME);
+
+        // when
+        mockMvc.perform(patch(USER_URL + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(patchRequest))
+                // then
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(NAME_FIELD).value(MIKE))
                 .andExpect(jsonPath(AGE_FIELD).value(AGE_20))
                 .andExpect(jsonPath(ID_FIELD).value(id));
     }
@@ -92,16 +109,12 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
         String patchRequest = readJson(USER_PATCH_NAME);
 
         // when
-        mvc().perform(patch(USER_URL + id)
+        mockMvc.perform(patch(USER_URL + id)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(patchRequest))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath(NAME_FIELD).value(MIKE))
-                .andExpect(jsonPath(AGE_FIELD).value(AGE_20))
-                .andExpect(jsonPath(ID_FIELD).value(id));
-
+                .andExpect(status().isOk());
         // then
-        mvc().perform(get(USER_URL + id))
+        mockMvc.perform(get(USER_URL + id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath(NAME_FIELD).value(MIKE))
                 .andExpect(jsonPath(AGE_FIELD).value(AGE_20));
@@ -114,16 +127,13 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
         String patchRequest = readJson(USER_PATCH_NAME_AGE);
 
         // when
-        mvc().perform(patch(USER_URL + id)
+        mockMvc.perform(patch(USER_URL + id)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(patchRequest))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath(NAME_FIELD).value(MIKE))
-                .andExpect(jsonPath(AGE_FIELD).value(AGE_30))
-                .andExpect(jsonPath(ID_FIELD).value(id));
+                .andExpect(status().isOk());
 
         // then
-        mvc().perform(get(USER_URL + id))
+        mockMvc.perform(get(USER_URL + id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath(NAME_FIELD).value(MIKE))
                 .andExpect(jsonPath(AGE_FIELD).value(AGE_30));
@@ -132,12 +142,12 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     @Test
     void deleteUserThenUserNotFound() throws Exception {
         String id = createUserAndReturnId();
-        mvc().perform(delete(USER_URL + id)).andExpect(status().isNoContent());
+        mockMvc.perform(delete(USER_URL + id)).andExpect(status().isNoContent());
     }
 
     private String createUserAndReturnId() throws Exception {
         String requestBody = readJson(CREATE_USER_ROSA_JSON);
-        String responseCreatedUser = mvc().perform(
+        String responseCreatedUser = mockMvc.perform(
                         post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
                 .andExpect(status().isCreated())
                 .andReturn()

@@ -99,6 +99,10 @@ tasks.named('test') {
 	finalizedBy jacocoTestReport
 }
 
+tasks.named('pmdTest') {
+	ruleSetFiles = files("config/pmd/pmd-test.xml")
+}
+
 tasks.named('build') {
 	dependsOn 'spotlessCheck'
 	dependsOn 'jacocoTestCoverageVerification'

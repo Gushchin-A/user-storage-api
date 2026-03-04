@@ -10,14 +10,10 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-public class IntegrationTestBase {
+public abstract class IntegrationTestBase {
 
     @Autowired
-    private MockMvc mockMvc;
-
-    protected MockMvc mvc() {
-        return mockMvc;
-    }
+    protected MockMvc mockMvc;
 
     protected String readJson(String path) throws IOException {
         try (InputStream inputStream = IntegrationTestBase.class.getResourceAsStream("/" + path)) {
