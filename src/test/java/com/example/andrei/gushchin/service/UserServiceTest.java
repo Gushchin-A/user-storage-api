@@ -10,7 +10,6 @@ import static org.mockito.Mockito.when;
 
 import com.example.andrei.gushchin.dto.CreateUserRequest;
 import com.example.andrei.gushchin.dto.UpdateUserRequest;
-import com.example.andrei.gushchin.model.User;
 import com.example.andrei.gushchin.repository.UserRepository;
 import java.util.List;
 import java.util.NoSuchElementException;

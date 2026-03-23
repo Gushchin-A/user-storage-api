@@ -2,10 +2,11 @@ package com.example.andrei.gushchin.service;
 
 import com.example.andrei.gushchin.dto.CreateUserRequest;
 import com.example.andrei.gushchin.dto.UpdateUserRequest;
-import com.example.andrei.gushchin.model.User;
+import com.example.andrei.gushchin.model.UserEntity;
 import com.example.andrei.gushchin.repository.UserRepository;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -23,63 +24,58 @@ public class UserService {
 
     private final UserRepository userRepository;
 
-    public List<User> findAll() {
+    public List<UserEntity> findAll() {
         return userRepository.findAll();
     }
 
-    public User findById(UUID id) {
+    public UserEntity findById(UUID id) {
         validateId(id);
-
-        User user = userRepository.findById(id);
-        if (user == null) {
-            throw new NoSuchElementException(USER_NOT_FOUND + id);
-        }
-
-        return user;
+        return userRepository.findById(id).orElseThrow(() -> new NoSuchElementException(USER_NOT_FOUND + id));
     }
 
-    public User create(CreateUserRequest createUserRequest) {
+    public UserEntity create(CreateUserRequest createUserRequest) {
         validateRequest(createUserRequest);
         validateNameRequired(createUserRequest.name());
         validateAgeRequired(createUserRequest.age());
 
-        User user = new User(UUID.randomUUID(), createUserRequest.name(), createUserRequest.age());
+        UserEntity userEntity = new UserEntity(UUID.randomUUID(), createUserRequest.name(), createUserRequest.age());
 
-        return userRepository.create(user);
+        return userRepository.save(userEntity);
     }
 
-    public User update(UUID id, UpdateUserRequest updateUserRequest) {
+    public UserEntity update(UUID id, UpdateUserRequest updateUserRequest) {
         validateId(id);
         validateRequest(updateUserRequest);
         validatePatch(updateUserRequest);
 
-        User old = userRepository.findById(id);
-        if (old == null) {
+        Optional<UserEntity> optionalOldUserEntity = userRepository.findById(id);
+        if (optionalOldUserEntity.isEmpty()) {
             throw new NoSuchElementException(USER_NOT_FOUND + id);
         }
-        UUID currentId = old.id();
-        String name = old.name();
-        Integer age = old.age();
+
+        UserEntity userEntity = optionalOldUserEntity.get();
 
         if (updateUserRequest.name() != null) {
             validateNameIfPresent(updateUserRequest.name());
-            name = updateUserRequest.name();
+            userEntity.setName(updateUserRequest.name());
         }
 
         if (updateUserRequest.age() != null) {
             validateAgeIfPresent(updateUserRequest.age());
-            age = updateUserRequest.age();
+            userEntity.setAge(updateUserRequest.age());
         }
 
-        return userRepository.save(new User(currentId, name, age));
+        return userRepository.save(userEntity);
     }
 
     public void deleteById(UUID id) {
         validateId(id);
 
-        if (!userRepository.deleteById(id)) {
+        if (!userRepository.existsById(id)) {
             throw new NoSuchElementException(USER_NOT_FOUND + id);
         }
+
+        userRepository.deleteById(id);
     }
 
     private void validateId(UUID id) {
