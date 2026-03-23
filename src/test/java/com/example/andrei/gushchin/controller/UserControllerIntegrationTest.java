@@ -43,7 +43,7 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
 
     @BeforeEach
     void setUp() {
-        userRepository.findAll().forEach(user -> userRepository.deleteById(user.id()));
+        userRepository.findAll().forEach(userEntity -> userRepository.deleteById(userEntity.getId()));
     }
 
     @Test

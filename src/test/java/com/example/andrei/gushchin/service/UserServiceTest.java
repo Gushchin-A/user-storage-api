@@ -10,9 +10,11 @@ import static org.mockito.Mockito.when;
 
 import com.example.andrei.gushchin.dto.CreateUserRequest;
 import com.example.andrei.gushchin.dto.UpdateUserRequest;
+import com.example.andrei.gushchin.model.UserEntity;
 import com.example.andrei.gushchin.repository.UserRepository;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -35,13 +37,13 @@ class UserServiceTest {
     @Test
     void findAllReturnListFromRepository() {
         // given
-        User user1 = new User(UUID.randomUUID(), RAYMOND, AGE_52);
-        User user2 = new User(UUID.randomUUID(), TERRY, AGE_40);
-        List<User> expected = List.of(user1, user2);
+        UserEntity user1 = new UserEntity(UUID.randomUUID(), RAYMOND, AGE_52);
+        UserEntity user2 = new UserEntity(UUID.randomUUID(), TERRY, AGE_40);
+        List<UserEntity> expected = List.of(user1, user2);
         when(userRepository.findAll()).thenReturn(expected);
 
         // when
-        List<User> actual = userService.findAll();
+        List<UserEntity> actual = userService.findAll();
 
         // then
         assertEquals(expected, actual);
@@ -52,11 +54,11 @@ class UserServiceTest {
     void findIdReturnUserFromRepository() {
         // given
         UUID id = UUID.randomUUID();
-        User expected = new User(id, RAYMOND, AGE_52);
-        when(userRepository.findById(id)).thenReturn(expected);
+        UserEntity expected = new UserEntity(id, RAYMOND, AGE_52);
+        when(userRepository.findById(id)).thenReturn(Optional.of(expected));
 
         // when
-        User actual = userService.findById(id);
+        UserEntity actual = userService.findById(id);
 
         // then
         assertEquals(expected, actual);
@@ -67,15 +69,16 @@ class UserServiceTest {
     void createUserReturnCreatedUserFromRepository() {
         // given
         CreateUserRequest request = new CreateUserRequest(ROSA, AGE_25);
-        when(userRepository.create(any(User.class))).thenAnswer(invocationOnMock -> invocationOnMock.getArgument(0));
+        when(userRepository.save(any(UserEntity.class)))
+                .thenAnswer(invocationOnMock -> invocationOnMock.getArgument(0));
 
         // when
-        User created = userService.create(request);
+        UserEntity created = userService.create(request);
 
         // then
-        assertEquals(ROSA, created.name());
-        assertEquals(AGE_25, created.age());
-        verify(userRepository).create(any(User.class));
+        assertEquals(ROSA, created.getName());
+        assertEquals(AGE_25, created.getAge());
+        verify(userRepository).save(any(UserEntity.class));
     }
 
     @Test
@@ -117,7 +120,7 @@ class UserServiceTest {
     @Test
     void findByIdWhenUserNotFound() {
         UUID id = UUID.randomUUID();
-        when(userRepository.findById(id)).thenReturn(null);
+        when(userRepository.findById(id)).thenReturn(Optional.empty());
 
         assertThrows(NoSuchElementException.class, () -> userService.findById(id));
         verify(userRepository).findById(id);
@@ -127,21 +130,22 @@ class UserServiceTest {
     void updateChangeOnlyTransferredFields() {
         // given
         UUID id = UUID.randomUUID();
-        User existing = new User(id, OLD, AGE_25);
+        UserEntity existing = new UserEntity(id, OLD, AGE_25);
         UpdateUserRequest patch = new UpdateUserRequest(NEW, null);
 
-        when(userRepository.findById(id)).thenReturn(existing);
-        when(userRepository.save(any(User.class))).thenAnswer(invocationOnMock -> invocationOnMock.getArgument(0));
+        when(userRepository.findById(id)).thenReturn(Optional.of(existing));
+        when(userRepository.save(any(UserEntity.class)))
+                .thenAnswer(invocationOnMock -> invocationOnMock.getArgument(0));
 
         // when
-        User updated = userService.update(id, patch);
+        UserEntity updated = userService.update(id, patch);
 
         // then
         verify(userRepository).findById(id);
-        verify(userRepository).save(any(User.class));
-        assertEquals(id, updated.id());
-        assertEquals(NEW, updated.name());
-        assertEquals(AGE_25, updated.age());
+        verify(userRepository).save(any(UserEntity.class));
+        assertEquals(id, updated.getId());
+        assertEquals(NEW, updated.getName());
+        assertEquals(AGE_25, updated.getAge());
     }
 
     @Test
@@ -149,7 +153,7 @@ class UserServiceTest {
         UUID id = UUID.randomUUID();
         UpdateUserRequest patch = new UpdateUserRequest(ROSA, AGE_25);
 
-        when(userRepository.findById(id)).thenReturn(null);
+        when(userRepository.findById(id)).thenReturn(Optional.empty());
         assertThrows(NoSuchElementException.class, () -> userService.update(id, patch));
         verify(userRepository).findById(id);
     }
@@ -166,7 +170,7 @@ class UserServiceTest {
     @Test
     void deleteByIdCallRepositoryWhenUserDeleted() {
         UUID id = UUID.randomUUID();
-        when(userRepository.deleteById(id)).thenReturn(true);
+        when(userRepository.existsById(id)).thenReturn(true);
 
         userService.deleteById(id);
 
@@ -177,9 +181,9 @@ class UserServiceTest {
     void deleteByIdUserNotFound() {
         UUID id = UUID.randomUUID();
 
-        when(userRepository.deleteById(id)).thenReturn(false);
+        when(userRepository.existsById(id)).thenReturn(false);
         assertThrows(NoSuchElementException.class, () -> userService.deleteById(id));
-        verify(userRepository).deleteById(id);
+        verify(userRepository).existsById(id);
     }
 
     @Test
