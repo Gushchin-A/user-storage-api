@@ -43,7 +43,7 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
 
     @BeforeEach
     void setUp() {
-        userRepository.findAll().forEach(userEntity -> userRepository.deleteById(userEntity.getId()));
+        userRepository.deleteAll();
     }
 
     @Test
@@ -76,7 +76,6 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     @Test
     void getUserReturnCreatedUser() throws Exception {
         String id = createUserAndReturnId();
-
         mockMvc.perform(get(USER_URL + id))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
@@ -140,9 +139,24 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    void deleteUserThenUserNotFound() throws Exception {
+    void deleteUserReturnNoContent() throws Exception {
         String id = createUserAndReturnId();
         mockMvc.perform(delete(USER_URL + id)).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void deleteUserHideUserFromFindAll() throws Exception {
+        // given
+        String id = createUserAndReturnId();
+
+        // when
+        mockMvc.perform(delete(USER_URL + id)).andExpect(status().isNoContent());
+
+        // then
+        mockMvc.perform(get(BASE_URL))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$").isEmpty());
     }
 
     private String createUserAndReturnId() throws Exception {

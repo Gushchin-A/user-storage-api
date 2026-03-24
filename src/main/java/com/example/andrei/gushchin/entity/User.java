@@ -1,4 +1,4 @@
-package com.example.andrei.gushchin.model;
+package com.example.andrei.gushchin.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -11,7 +11,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 @Entity
 @Table(name = "users")
-public class UserEntity {
+public class User {
     @Id
     private UUID id;
 
@@ -29,12 +29,15 @@ public class UserEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected UserEntity() {}
+    @Column(name = "is_deleted", nullable = false)
+    private boolean isDeleted;
 
-    public UserEntity(UUID idEntity, String nameEntity, Integer ageEntity) {
-        this.id = idEntity;
-        this.name = nameEntity;
-        this.age = ageEntity;
+    protected User() {}
+
+    public User(UUID id, String name, Integer age) {
+        this.id = id;
+        this.name = name;
+        this.age = age;
     }
 
     public UUID getId() {
@@ -67,5 +70,9 @@ public class UserEntity {
 
     public void setAge(Integer age) {
         this.age = age;
+    }
+
+    public void setIsDeleted(boolean isDeleted) {
+        this.isDeleted = isDeleted;
     }
 }

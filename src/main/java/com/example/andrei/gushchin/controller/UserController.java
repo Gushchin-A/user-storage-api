@@ -3,8 +3,8 @@ package com.example.andrei.gushchin.controller;
 import com.example.andrei.gushchin.dto.CreateUserRequest;
 import com.example.andrei.gushchin.dto.UpdateUserRequest;
 import com.example.andrei.gushchin.dto.UserResponse;
+import com.example.andrei.gushchin.entity.User;
 import com.example.andrei.gushchin.mapper.UserMapper;
-import com.example.andrei.gushchin.model.UserEntity;
 import com.example.andrei.gushchin.service.UserService;
 import java.net.URI;
 import java.util.List;
@@ -33,15 +33,15 @@ public class UserController {
 
     @GetMapping("/users/{id}")
     public ResponseEntity<UserResponse> getUser(@PathVariable UUID id) {
-        UserEntity userEntity = userService.findById(id);
+        User user = userService.findById(id);
 
-        return ResponseEntity.ok().body(UserMapper.toResponse(userEntity));
+        return ResponseEntity.ok(UserMapper.toResponse(user));
     }
 
     @PostMapping("/users")
     public ResponseEntity<UserResponse> createUser(@RequestBody CreateUserRequest createUserRequest) {
-        UserEntity userEntity = userService.create(createUserRequest);
-        UserResponse response = UserMapper.toResponse(userEntity);
+        User user = userService.create(createUserRequest);
+        UserResponse response = UserMapper.toResponse(user);
 
         return ResponseEntity.created(URI.create("/api/v1/users/" + response.id()))
                 .body(response);
@@ -50,9 +50,9 @@ public class UserController {
     @PatchMapping("/users/{id}")
     public ResponseEntity<UserResponse> update(
             @PathVariable UUID id, @RequestBody UpdateUserRequest updateUserRequest) {
-        UserEntity userEntity = userService.update(id, updateUserRequest);
+        User user = userService.update(id, updateUserRequest);
 
-        return ResponseEntity.ok(UserMapper.toResponse(userEntity));
+        return ResponseEntity.ok(UserMapper.toResponse(user));
     }
 
     @DeleteMapping("/users/{id}")

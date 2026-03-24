@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.example.andrei.gushchin.dto.CreateUserRequest;
 import com.example.andrei.gushchin.dto.UpdateUserRequest;
-import com.example.andrei.gushchin.model.UserEntity;
+import com.example.andrei.gushchin.entity.User;
 import com.example.andrei.gushchin.repository.UserRepository;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -37,48 +37,47 @@ class UserServiceTest {
     @Test
     void findAllReturnListFromRepository() {
         // given
-        UserEntity user1 = new UserEntity(UUID.randomUUID(), RAYMOND, AGE_52);
-        UserEntity user2 = new UserEntity(UUID.randomUUID(), TERRY, AGE_40);
-        List<UserEntity> expected = List.of(user1, user2);
-        when(userRepository.findAll()).thenReturn(expected);
+        User user1 = new User(UUID.randomUUID(), RAYMOND, AGE_52);
+        User user2 = new User(UUID.randomUUID(), TERRY, AGE_40);
+        List<User> expected = List.of(user1, user2);
+        when(userRepository.findAllByIsDeletedFalse()).thenReturn(expected);
 
         // when
-        List<UserEntity> actual = userService.findAll();
+        List<User> actual = userService.findAll();
 
         // then
         assertEquals(expected, actual);
-        verify(userRepository).findAll();
+        verify(userRepository).findAllByIsDeletedFalse();
     }
 
     @Test
     void findIdReturnUserFromRepository() {
         // given
         UUID id = UUID.randomUUID();
-        UserEntity expected = new UserEntity(id, RAYMOND, AGE_52);
-        when(userRepository.findById(id)).thenReturn(Optional.of(expected));
+        User expected = new User(id, RAYMOND, AGE_52);
+        when(userRepository.findByIdAndIsDeletedFalse(id)).thenReturn(Optional.of(expected));
 
         // when
-        UserEntity actual = userService.findById(id);
+        User actual = userService.findById(id);
 
         // then
         assertEquals(expected, actual);
-        verify(userRepository).findById(id);
+        verify(userRepository).findByIdAndIsDeletedFalse(id);
     }
 
     @Test
     void createUserReturnCreatedUserFromRepository() {
         // given
         CreateUserRequest request = new CreateUserRequest(ROSA, AGE_25);
-        when(userRepository.save(any(UserEntity.class)))
-                .thenAnswer(invocationOnMock -> invocationOnMock.getArgument(0));
+        when(userRepository.save(any(User.class))).thenAnswer(invocationOnMock -> invocationOnMock.getArgument(0));
 
         // when
-        UserEntity created = userService.create(request);
+        User created = userService.create(request);
 
         // then
         assertEquals(ROSA, created.getName());
         assertEquals(AGE_25, created.getAge());
-        verify(userRepository).save(any(UserEntity.class));
+        verify(userRepository).save(any(User.class));
     }
 
     @Test
@@ -120,29 +119,28 @@ class UserServiceTest {
     @Test
     void findByIdWhenUserNotFound() {
         UUID id = UUID.randomUUID();
-        when(userRepository.findById(id)).thenReturn(Optional.empty());
+        when(userRepository.findByIdAndIsDeletedFalse(id)).thenReturn(Optional.empty());
 
         assertThrows(NoSuchElementException.class, () -> userService.findById(id));
-        verify(userRepository).findById(id);
+        verify(userRepository).findByIdAndIsDeletedFalse(id);
     }
 
     @Test
     void updateChangeOnlyTransferredFields() {
         // given
         UUID id = UUID.randomUUID();
-        UserEntity existing = new UserEntity(id, OLD, AGE_25);
+        User existing = new User(id, OLD, AGE_25);
         UpdateUserRequest patch = new UpdateUserRequest(NEW, null);
 
-        when(userRepository.findById(id)).thenReturn(Optional.of(existing));
-        when(userRepository.save(any(UserEntity.class)))
-                .thenAnswer(invocationOnMock -> invocationOnMock.getArgument(0));
+        when(userRepository.findByIdAndIsDeletedFalse(id)).thenReturn(Optional.of(existing));
+        when(userRepository.save(any(User.class))).thenAnswer(invocationOnMock -> invocationOnMock.getArgument(0));
 
         // when
-        UserEntity updated = userService.update(id, patch);
+        User updated = userService.update(id, patch);
 
         // then
-        verify(userRepository).findById(id);
-        verify(userRepository).save(any(UserEntity.class));
+        verify(userRepository).findByIdAndIsDeletedFalse(id);
+        verify(userRepository).save(any(User.class));
         assertEquals(id, updated.getId());
         assertEquals(NEW, updated.getName());
         assertEquals(AGE_25, updated.getAge());
@@ -153,9 +151,9 @@ class UserServiceTest {
         UUID id = UUID.randomUUID();
         UpdateUserRequest patch = new UpdateUserRequest(ROSA, AGE_25);
 
-        when(userRepository.findById(id)).thenReturn(Optional.empty());
+        when(userRepository.findByIdAndIsDeletedFalse(id)).thenReturn(Optional.empty());
         assertThrows(NoSuchElementException.class, () -> userService.update(id, patch));
-        verify(userRepository).findById(id);
+        verify(userRepository).findByIdAndIsDeletedFalse(id);
     }
 
     @Test
@@ -169,27 +167,56 @@ class UserServiceTest {
 
     @Test
     void deleteByIdCallRepositoryWhenUserDeleted() {
+        // given
         UUID id = UUID.randomUUID();
-        when(userRepository.existsById(id)).thenReturn(true);
+        User existing = new User(id, ROSA, AGE_25);
 
+        when(userRepository.findByIdAndIsDeletedFalse(id)).thenReturn(Optional.of(existing));
+        when(userRepository.save(any(User.class))).thenAnswer(invocationOnMock -> invocationOnMock.getArgument(0));
+
+        // when
         userService.deleteById(id);
 
-        verify(userRepository).deleteById(id);
+        // then
+        verify(userRepository).findByIdAndIsDeletedFalse(id);
+        verify(userRepository).save(existing);
+    }
+
+    @Test
+    void findAllReturnEmptyListWhenRepositoryHasNoUsers() {
+        // given
+        when(userRepository.findAllByIsDeletedFalse()).thenReturn(List.of());
+
+        // when
+        List<User> actual = userService.findAll();
+
+        // then
+        assertEquals(List.of(), actual);
+        verify(userRepository).findAllByIsDeletedFalse();
     }
 
     @Test
     void deleteByIdUserNotFound() {
         UUID id = UUID.randomUUID();
 
-        when(userRepository.existsById(id)).thenReturn(false);
+        when(userRepository.findByIdAndIsDeletedFalse(id)).thenReturn(Optional.empty());
+
         assertThrows(NoSuchElementException.class, () -> userService.deleteById(id));
-        verify(userRepository).existsById(id);
+        verify(userRepository).findByIdAndIsDeletedFalse(id);
     }
 
     @Test
     void deleteByIdWhenIdIsNull() {
         assertThrows(IllegalArgumentException.class, () -> userService.deleteById(null));
 
+        verifyNoInteractions(userRepository);
+    }
+
+    @Test
+    void createUserWithNameIsNull() {
+        CreateUserRequest request = new CreateUserRequest(null, AGE_25);
+
+        assertThrows(IllegalArgumentException.class, () -> userService.create(request));
         verifyNoInteractions(userRepository);
     }
 }
