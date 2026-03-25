@@ -6,7 +6,6 @@ import com.example.andrei.gushchin.entity.User;
 import com.example.andrei.gushchin.repository.UserRepository;
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -24,13 +23,13 @@ public class UserService {
     private final UserRepository userRepository;
 
     public List<User> findAll() {
-        return userRepository.findAllByIsDeletedFalse();
+        return userRepository.findAllByDeleteFalse();
     }
 
-    public User findById(UUID id) {
+    public User findById(Long id) {
         validateId(id);
         return userRepository
-                .findByIdAndIsDeletedFalse(id)
+                .findByIdAndDeleteFalse(id)
                 .orElseThrow(() -> new NoSuchElementException(USER_NOT_FOUND + id));
     }
 
@@ -39,18 +38,18 @@ public class UserService {
         validateNameRequired(createUserRequest.name());
         validateAgeRequired(createUserRequest.age());
 
-        User user = new User(UUID.randomUUID(), createUserRequest.name(), createUserRequest.age());
+        User user = new User(createUserRequest.name(), createUserRequest.age());
 
         return userRepository.save(user);
     }
 
-    public User update(UUID id, UpdateUserRequest updateUserRequest) {
+    public User update(Long id, UpdateUserRequest updateUserRequest) {
         validateId(id);
         validateRequest(updateUserRequest);
         validatePatch(updateUserRequest);
 
         User user = userRepository
-                .findByIdAndIsDeletedFalse(id)
+                .findByIdAndDeleteFalse(id)
                 .orElseThrow(() -> new NoSuchElementException(USER_NOT_FOUND + id));
 
         if (updateUserRequest.name() != null) {
@@ -66,18 +65,18 @@ public class UserService {
         return userRepository.save(user);
     }
 
-    public void deleteById(UUID id) {
+    public void deleteById(Long id) {
         validateId(id);
 
         User user = userRepository
-                .findByIdAndIsDeletedFalse(id)
+                .findByIdAndDeleteFalse(id)
                 .orElseThrow(() -> new NoSuchElementException(USER_NOT_FOUND + id));
 
-        user.setIsDeleted(true);
+        user.setDelete(true);
         userRepository.save(user);
     }
 
-    private void validateId(UUID id) {
+    private void validateId(Long id) {
         if (id == null) {
             throw new IllegalArgumentException(ID_IS_REQUIRED);
         }
