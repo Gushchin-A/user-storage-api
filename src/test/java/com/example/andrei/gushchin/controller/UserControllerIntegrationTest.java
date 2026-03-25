@@ -75,7 +75,7 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
 
     @Test
     void getUserReturnCreatedUser() throws Exception {
-        Long id = createUserAndReturnId();
+        String id = createUserAndReturnId();
         mockMvc.perform(get(USER_URL + id))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
@@ -87,7 +87,7 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     @Test
     void updateUserReturnUpdatedUser() throws Exception {
         // given
-        Long id = createUserAndReturnId();
+        String id = createUserAndReturnId();
         String patchRequest = readJson(USER_PATCH_NAME);
 
         // when
@@ -104,7 +104,7 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     @Test
     void updateUserChangeOnlyTransferFields() throws Exception {
         // given
-        Long id = createUserAndReturnId();
+        String id = createUserAndReturnId();
         String patchRequest = readJson(USER_PATCH_NAME);
 
         // when
@@ -122,7 +122,7 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     @Test
     void updateUserChangeNameAndAgeFields() throws Exception {
         // given
-        Long id = createUserAndReturnId();
+        String id = createUserAndReturnId();
         String patchRequest = readJson(USER_PATCH_NAME_AGE);
 
         // when
@@ -140,14 +140,14 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
 
     @Test
     void deleteUserReturnNoContent() throws Exception {
-        Long id = createUserAndReturnId();
+        String id = createUserAndReturnId();
         mockMvc.perform(delete(USER_URL + id)).andExpect(status().isNoContent());
     }
 
     @Test
     void deleteUserHideUserFromFindAll() throws Exception {
         // given
-        Long id = createUserAndReturnId();
+        String id = createUserAndReturnId();
 
         // when
         mockMvc.perform(delete(USER_URL + id)).andExpect(status().isNoContent());
@@ -159,7 +159,7 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$").isEmpty());
     }
 
-    private Long createUserAndReturnId() throws Exception {
+    private String createUserAndReturnId() throws Exception {
         String requestBody = readJson(CREATE_USER_ROSA_JSON);
         String responseCreatedUser = mockMvc.perform(
                         post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
@@ -168,7 +168,6 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
                 .getResponse()
                 .getContentAsString();
 
-        Number id = JsonPath.read(responseCreatedUser, ID_FIELD);
-        return id.longValue();
+        return JsonPath.read(responseCreatedUser, ID_FIELD);
     }
 }

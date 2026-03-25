@@ -6,6 +6,7 @@ import com.example.andrei.gushchin.entity.User;
 import com.example.andrei.gushchin.repository.UserRepository;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -23,13 +24,13 @@ public class UserService {
     private final UserRepository userRepository;
 
     public List<User> findAll() {
-        return userRepository.findAllByDeleteFalse();
+        return userRepository.findAllByDeletedFalse();
     }
 
-    public User findById(Long id) {
+    public User findById(UUID id) {
         validateId(id);
         return userRepository
-                .findByIdAndDeleteFalse(id)
+                .findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new NoSuchElementException(USER_NOT_FOUND + id));
     }
 
@@ -43,13 +44,13 @@ public class UserService {
         return userRepository.save(user);
     }
 
-    public User update(Long id, UpdateUserRequest updateUserRequest) {
+    public User update(UUID id, UpdateUserRequest updateUserRequest) {
         validateId(id);
         validateRequest(updateUserRequest);
         validatePatch(updateUserRequest);
 
         User user = userRepository
-                .findByIdAndDeleteFalse(id)
+                .findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new NoSuchElementException(USER_NOT_FOUND + id));
 
         if (updateUserRequest.name() != null) {
@@ -65,18 +66,18 @@ public class UserService {
         return userRepository.save(user);
     }
 
-    public void deleteById(Long id) {
+    public void deleteById(UUID id) {
         validateId(id);
 
         User user = userRepository
-                .findByIdAndDeleteFalse(id)
+                .findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new NoSuchElementException(USER_NOT_FOUND + id));
 
-        user.setDelete(true);
+        user.setDeleted(true);
         userRepository.save(user);
     }
 
-    private void validateId(Long id) {
+    private void validateId(UUID id) {
         if (id == null) {
             throw new IllegalArgumentException(ID_IS_REQUIRED);
         }

@@ -8,6 +8,7 @@ import com.example.andrei.gushchin.mapper.UserMapper;
 import com.example.andrei.gushchin.service.UserService;
 import java.net.URI;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -31,7 +32,7 @@ public class UserController {
     }
 
     @GetMapping("/users/{id}")
-    public ResponseEntity<UserResponse> getUser(@PathVariable Long id) {
+    public ResponseEntity<UserResponse> getUser(@PathVariable UUID id) {
         User user = userService.findById(id);
 
         return ResponseEntity.ok(UserMapper.toResponse(user));
@@ -48,14 +49,14 @@ public class UserController {
 
     @PatchMapping("/users/{id}")
     public ResponseEntity<UserResponse> update(
-            @PathVariable Long id, @RequestBody UpdateUserRequest updateUserRequest) {
+            @PathVariable UUID id, @RequestBody UpdateUserRequest updateUserRequest) {
         User user = userService.update(id, updateUserRequest);
 
         return ResponseEntity.ok(UserMapper.toResponse(user));
     }
 
     @DeleteMapping("/users/{id}")
-    public ResponseEntity<Void> deleteById(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteById(@PathVariable UUID id) {
         userService.deleteById(id);
 
         return ResponseEntity.noContent().build();

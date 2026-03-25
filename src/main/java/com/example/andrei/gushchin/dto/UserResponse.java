@@ -1,3 +1,5 @@
 package com.example.andrei.gushchin.dto;
 
-public record UserResponse(Long id, String name, Integer age) {}
+import java.util.UUID;
+
+public record UserResponse(UUID id, String name, Integer age) {}

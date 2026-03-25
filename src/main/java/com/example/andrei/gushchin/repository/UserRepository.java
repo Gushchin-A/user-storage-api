@@ -3,11 +3,12 @@ package com.example.andrei.gushchin.repository;
 import com.example.andrei.gushchin.entity.User;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface UserRepository extends JpaRepository<User, Long> {
+public interface UserRepository extends JpaRepository<User, UUID> {
 
-    List<User> findAllByDeleteFalse();
+    List<User> findAllByDeletedFalse();
 
-    Optional<User> findByIdAndDeleteFalse(Long id);
+    Optional<User> findByIdAndDeletedFalse(UUID id);
 }
