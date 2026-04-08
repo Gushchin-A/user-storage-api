@@ -11,9 +11,9 @@ import static org.mockito.Mockito.when;
 import com.example.andrei.gushchin.dto.CreateUserRequest;
 import com.example.andrei.gushchin.dto.UpdateUserRequest;
 import com.example.andrei.gushchin.entity.User;
+import com.example.andrei.gushchin.exception.UserNotFoundException;
 import com.example.andrei.gushchin.repository.UserRepository;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -128,7 +128,7 @@ class UserServiceTest {
         UUID id = UUID.randomUUID();
         when(userRepository.findByIdAndDeletedFalse(id)).thenReturn(Optional.empty());
 
-        assertThrows(NoSuchElementException.class, () -> userService.findById(id));
+        assertThrows(UserNotFoundException.class, () -> userService.findById(id));
         verify(userRepository).findByIdAndDeletedFalse(id);
     }
 
@@ -160,7 +160,7 @@ class UserServiceTest {
         UpdateUserRequest patch = new UpdateUserRequest(ROSA, AGE_25);
 
         when(userRepository.findByIdAndDeletedFalse(id)).thenReturn(Optional.empty());
-        assertThrows(NoSuchElementException.class, () -> userService.update(id, patch));
+        assertThrows(UserNotFoundException.class, () -> userService.update(id, patch));
         verify(userRepository).findByIdAndDeletedFalse(id);
     }
 
@@ -210,7 +210,7 @@ class UserServiceTest {
 
         when(userRepository.findByIdAndDeletedFalse(id)).thenReturn(Optional.empty());
 
-        assertThrows(NoSuchElementException.class, () -> userService.deleteById(id));
+        assertThrows(UserNotFoundException.class, () -> userService.deleteById(id));
         verify(userRepository).findByIdAndDeletedFalse(id);
     }
 

@@ -3,6 +3,7 @@ package com.example.andrei.gushchin.service;
 import com.example.andrei.gushchin.dto.CreateUserRequest;
 import com.example.andrei.gushchin.dto.UpdateUserRequest;
 import com.example.andrei.gushchin.entity.User;
+import com.example.andrei.gushchin.exception.UserNotFoundException;
 import com.example.andrei.gushchin.repository.UserRepository;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -19,7 +20,6 @@ public class UserService {
     private static final String NAME_OR_AGE_IS_REQUIRED = "Name or Age is required";
     private static final String NAME_IS_REQUIRED = "Name is required";
     private static final String AGE_IS_REQUIRED = "Age is required";
-    private static final String USER_NOT_FOUND = "User not found: ";
 
     private final UserRepository userRepository;
 
@@ -31,7 +31,7 @@ public class UserService {
         validateId(id);
         return userRepository
                 .findByIdAndDeletedFalse(id)
-                .orElseThrow(() -> new NoSuchElementException(USER_NOT_FOUND + id));
+                .orElseThrow(() -> new UserNotFoundException(id));
     }
 
     public User create(CreateUserRequest createUserRequest) {
@@ -51,7 +51,7 @@ public class UserService {
 
         User user = userRepository
                 .findByIdAndDeletedFalse(id)
-                .orElseThrow(() -> new NoSuchElementException(USER_NOT_FOUND + id));
+                .orElseThrow(() -> new UserNotFoundException(id));
 
         if (updateUserRequest.name() != null) {
             validateNameIfPresent(updateUserRequest.name());
@@ -71,7 +71,7 @@ public class UserService {
 
         User user = userRepository
                 .findByIdAndDeletedFalse(id)
-                .orElseThrow(() -> new NoSuchElementException(USER_NOT_FOUND + id));
+                .orElseThrow(() -> new UserNotFoundException(id));
 
         user.setDeleted(true);
         userRepository.save(user);
