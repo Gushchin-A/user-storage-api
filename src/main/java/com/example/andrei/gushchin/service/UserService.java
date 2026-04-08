@@ -28,9 +28,7 @@ public class UserService {
 
     public User findById(UUID id) {
         validateId(id);
-        return userRepository
-                .findByIdAndDeletedFalse(id)
-                .orElseThrow(() -> new UserNotFoundException(id));
+        return userRepository.findByIdAndDeletedFalse(id).orElseThrow(() -> new UserNotFoundException(id));
     }
 
     public User create(CreateUserRequest createUserRequest) {
@@ -48,9 +46,7 @@ public class UserService {
         validateRequest(updateUserRequest);
         validatePatch(updateUserRequest);
 
-        User user = userRepository
-                .findByIdAndDeletedFalse(id)
-                .orElseThrow(() -> new UserNotFoundException(id));
+        User user = userRepository.findByIdAndDeletedFalse(id).orElseThrow(() -> new UserNotFoundException(id));
 
         if (updateUserRequest.name() != null) {
             validateNameIfPresent(updateUserRequest.name());
@@ -68,9 +64,7 @@ public class UserService {
     public void deleteById(UUID id) {
         validateId(id);
 
-        User user = userRepository
-                .findByIdAndDeletedFalse(id)
-                .orElseThrow(() -> new UserNotFoundException(id));
+        User user = userRepository.findByIdAndDeletedFalse(id).orElseThrow(() -> new UserNotFoundException(id));
 
         user.setDeleted(true);
         userRepository.save(user);

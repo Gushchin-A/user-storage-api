@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.andrei.gushchin.IntegrationTestBase;
 import com.example.andrei.gushchin.repository.UserRepository;
 import com.jayway.jsonpath.JsonPath;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +27,7 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     private static final String CREATE_USER_ROSA_JSON = "json/create-user-response.json";
     private static final String USER_PATCH_NAME = "json/update-user-name.json";
     private static final String USER_PATCH_NAME_AGE = "json/update-user-name-age.json";
+    private static final String EMPTY_USER_PATCH = "json/update-user-empty.json";
 
     private static final String MIKE = "Mike";
     private static final String ROSA = "Rosa";
@@ -37,6 +39,8 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     private static final String ID_FIELD = "$.id";
     private static final String NAME_FIELD = "$.name";
     private static final String AGE_FIELD = "$.age";
+    private static final String ERROR_CODE = "$.errorCode";
+    private static final String ERROR_MESSAGE = "$.message";
 
     @Autowired
     private UserRepository userRepository;
@@ -85,6 +89,15 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void getUserReturnNotFoundWhenUserDoesNotExist() throws Exception {
+        String id = UUID.randomUUID().toString();
+        mockMvc.perform(get(USER_URL + id))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath(ERROR_CODE).value("USER_NOT_FOUND"))
+                .andExpect(jsonPath(ERROR_MESSAGE).value("User not found: " + id));
+    }
+
+    @Test
     void updateUserReturnUpdatedUser() throws Exception {
         // given
         String id = createUserAndReturnId();
@@ -99,6 +112,22 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath(NAME_FIELD).value(MIKE))
                 .andExpect(jsonPath(AGE_FIELD).value(AGE_20))
                 .andExpect(jsonPath(ID_FIELD).value(id));
+    }
+
+    @Test
+    void updateUserReturnBadRequestWhenPatchIsEmpty() throws Exception {
+        // given
+        String id = createUserAndReturnId();
+        String patchRequest = readJson(EMPTY_USER_PATCH);
+
+        // when
+        mockMvc.perform(patch(USER_URL + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(patchRequest))
+                // then
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath(ERROR_CODE).value("BAD_REQUEST"))
+                .andExpect(jsonPath(ERROR_MESSAGE).value("Name or Age is required"));
     }
 
     @Test
