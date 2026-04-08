@@ -6,7 +6,6 @@ import com.example.andrei.gushchin.entity.User;
 import com.example.andrei.gushchin.exception.UserNotFoundException;
 import com.example.andrei.gushchin.repository.UserRepository;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
