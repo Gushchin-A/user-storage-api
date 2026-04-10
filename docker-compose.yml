@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:17
+    container_name: user-storage-postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: always
+    environment:
+      POSTGRES_DB: user_storage
+      POSTGRES_USER: postgres_user
+      POSTGRES_PASSWORD: postgres_password
+
+volumes:
+  postgres_data:
