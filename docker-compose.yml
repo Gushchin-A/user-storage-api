@@ -1,7 +1,6 @@
 services:
   db:
     image: postgres:17
-    container_name: user-storage-postgres
     ports:
       - "5433:5432"
     volumes:

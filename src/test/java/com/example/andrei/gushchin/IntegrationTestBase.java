@@ -22,7 +22,8 @@ public abstract class IntegrationTestBase {
     private static final PostgreSQLContainer<?> POSTGRES_CONTAINER = new PostgreSQLContainer<>("postgres:17")
             .withDatabaseName("test_db")
             .withUsername("test_user")
-            .withPassword("test_password");
+            .withPassword("test_password")
+            .withReuse(true);
 
     @Autowired
     protected MockMvc mockMvc;
