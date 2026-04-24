@@ -1,5 +1,10 @@
 package com.example.andrei.gushchin.service;
 
+import static com.example.andrei.gushchin.mapper.UserMapperClient.toRequestUpdateFakeStore;
+
+import com.example.andrei.gushchin.client.IdempotencyKeyGenerator;
+import com.example.andrei.gushchin.client.UserClient;
+import com.example.andrei.gushchin.client.dto.UpdateUserClientRequest;
 import com.example.andrei.gushchin.dto.CreateUserRequest;
 import com.example.andrei.gushchin.dto.UpdateUserRequest;
 import com.example.andrei.gushchin.entity.User;
@@ -21,6 +26,7 @@ public class UserService {
     private static final String AGE_IS_REQUIRED = "Age is required";
 
     private final UserRepository userRepository;
+    private final UserClient userClient;
 
     public List<User> findAll() {
         return userRepository.findAllByDeletedFalse();
@@ -58,7 +64,13 @@ public class UserService {
             user.setAge(updateUserRequest.age());
         }
 
-        return userRepository.save(user);
+        User savedUser = userRepository.save(user);
+
+        UpdateUserClientRequest clientRequest = toRequestUpdateFakeStore(savedUser);
+        userClient.updateUser(
+                clientRequest.id(), IdempotencyKeyGenerator.buildUpdateKey(id, updateUserRequest), clientRequest);
+
+        return savedUser;
     }
 
     public void deleteById(UUID id) {
@@ -68,6 +80,8 @@ public class UserService {
 
         user.setDeleted(true);
         userRepository.save(user);
+
+        userClient.deleteUser(1, IdempotencyKeyGenerator.buildDeleteKey(id));
     }
 
     private void validateId(UUID id) {
