@@ -30,6 +30,7 @@ import org.springframework.http.MediaType;
 class UserControllerIntegrationTest extends IntegrationTestBase {
 
     private static final String BASE_URL = "/api/v1/users";
+    private static final String FAKE_STORE_BASE_URL = "/users/1";
     private static final String USER_URL = "/api/v1/users/";
     private static final String CREATE_USER_ROSA_JSON = "request-json/create-user-response.json";
     private static final String USER_PATCH_NAME = "request-json/update-user-name.json";
@@ -48,6 +49,8 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     private static final String AGE_FIELD = "$.age";
     private static final String ERROR_CODE = "$.errorCode";
     private static final String ERROR_MESSAGE = "$.message";
+
+    private static final Integer EXTERNAL_API_DELAY = 5_000;
 
     @Autowired
     private UserRepository userRepository;
@@ -107,7 +110,7 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     @Test
     void updateUserReturnUpdatedUser() throws Exception {
         // given
-        WIRE_MOCK_SERVER.stubFor(put(urlEqualTo("/users/1"))
+        WIRE_MOCK_SERVER.stubFor(put(urlEqualTo(FAKE_STORE_BASE_URL))
                 .willReturn(aResponse()
                         .withStatus(200)
                         .withHeader("Content-Type", "application/json")
@@ -127,7 +130,7 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath(ID_FIELD).value(id));
 
         // then (verify external API call)
-        WIRE_MOCK_SERVER.verify(putRequestedFor(urlEqualTo("/users/1")).withRequestBody(containing("Mike")));
+        WIRE_MOCK_SERVER.verify(putRequestedFor(urlEqualTo(FAKE_STORE_BASE_URL)).withRequestBody(containing(MIKE)));
     }
 
     @Test
@@ -150,7 +153,7 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     void updateUserChangeOnlyTransferFields() throws Exception {
         // given
         WIRE_MOCK_SERVER.stubFor(
-                put(urlEqualTo("/users/1")).willReturn(aResponse().withStatus(200)));
+                put(urlEqualTo(FAKE_STORE_BASE_URL)).willReturn(aResponse().withStatus(200)));
 
         String id = createUserAndReturnId();
         String patchRequest = readJson(USER_PATCH_NAME);
@@ -171,7 +174,7 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     void updateUserChangeNameAndAgeFields() throws Exception {
         // given
         WIRE_MOCK_SERVER.stubFor(
-                put(urlEqualTo("/users/1")).willReturn(aResponse().withStatus(200)));
+                put(urlEqualTo(FAKE_STORE_BASE_URL)).willReturn(aResponse().withStatus(200)));
 
         String id = createUserAndReturnId();
         String patchRequest = readJson(USER_PATCH_NAME_AGE);
@@ -193,7 +196,7 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     void updateUserReturnInternalErrorWhenExternalApiFails() throws Exception {
         // given
         WIRE_MOCK_SERVER.stubFor(
-                put(urlEqualTo("/users/1")).willReturn(aResponse().withStatus(500)));
+                put(urlEqualTo(FAKE_STORE_BASE_URL)).willReturn(aResponse().withStatus(500)));
 
         String id = createUserAndReturnId();
         String patchRequest = readJson(USER_PATCH_NAME);
@@ -207,14 +210,14 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isInternalServerError());
 
         // then (verify external API call)
-        WIRE_MOCK_SERVER.verify(putRequestedFor(urlEqualTo("/users/1")));
+        WIRE_MOCK_SERVER.verify(putRequestedFor(urlEqualTo(FAKE_STORE_BASE_URL)));
     }
 
     @Test
     void updateUserReturnInternalErrorWhenExternalApiTimeout() throws Exception {
         // given
-        WIRE_MOCK_SERVER.stubFor(put(urlEqualTo("/users/1"))
-                .willReturn(aResponse().withStatus(200).withFixedDelay(5_000)));
+        WIRE_MOCK_SERVER.stubFor(put(urlEqualTo(FAKE_STORE_BASE_URL))
+                .willReturn(aResponse().withStatus(200).withFixedDelay(EXTERNAL_API_DELAY)));
 
         String id = createUserAndReturnId();
         String patchRequest = readJson(USER_PATCH_NAME);
@@ -228,25 +231,25 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isInternalServerError());
 
         // then (verify external API call)
-        WIRE_MOCK_SERVER.verify(putRequestedFor(urlEqualTo("/users/1")));
+        WIRE_MOCK_SERVER.verify(putRequestedFor(urlEqualTo(FAKE_STORE_BASE_URL)));
     }
 
     @Test
     void deleteUserReturnNoContent() throws Exception {
-        WIRE_MOCK_SERVER.stubFor(
-                WireMock.delete(urlEqualTo("/users/1")).willReturn(aResponse().withStatus(200)));
+        WIRE_MOCK_SERVER.stubFor(WireMock.delete(urlEqualTo(FAKE_STORE_BASE_URL))
+                .willReturn(aResponse().withStatus(200)));
 
         String id = createUserAndReturnId();
 
         mockMvc.perform(delete(USER_URL + id)).andExpect(status().isNoContent());
-        WIRE_MOCK_SERVER.verify(deleteRequestedFor(urlEqualTo("/users/1")));
+        WIRE_MOCK_SERVER.verify(deleteRequestedFor(urlEqualTo(FAKE_STORE_BASE_URL)));
     }
 
     @Test
     void deleteUserHideUserFromFindAll() throws Exception {
         // given
-        WIRE_MOCK_SERVER.stubFor(
-                WireMock.delete(urlEqualTo("/users/1")).willReturn(aResponse().withStatus(200)));
+        WIRE_MOCK_SERVER.stubFor(WireMock.delete(urlEqualTo(FAKE_STORE_BASE_URL))
+                .willReturn(aResponse().withStatus(200)));
 
         String id = createUserAndReturnId();
 
@@ -259,7 +262,7 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$").isEmpty());
 
-        WIRE_MOCK_SERVER.verify(deleteRequestedFor(urlEqualTo("/users/1")));
+        WIRE_MOCK_SERVER.verify(deleteRequestedFor(urlEqualTo(FAKE_STORE_BASE_URL)));
     }
 
     private String createUserAndReturnId() throws Exception {

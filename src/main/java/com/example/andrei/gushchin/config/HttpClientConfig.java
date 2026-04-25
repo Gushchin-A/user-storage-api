@@ -2,6 +2,7 @@ package com.example.andrei.gushchin.config;
 
 import com.example.andrei.gushchin.client.UserClient;
 import com.example.andrei.gushchin.client.UserClientLoggingInterceptor;
+import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,6 +14,7 @@ import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 
 @Configuration
 public class HttpClientConfig {
+    private static final Duration CLIENT_TIMEOUT = Duration.ofSeconds(1);
 
     @Bean
     public UserClient userClient(
@@ -33,8 +35,8 @@ public class HttpClientConfig {
     @Bean
     public ClientHttpRequestFactory clientHttpRequestFactory() {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(1_000);
-        factory.setReadTimeout(1_000);
+        factory.setConnectTimeout(CLIENT_TIMEOUT);
+        factory.setReadTimeout(CLIENT_TIMEOUT);
 
         return factory;
     }

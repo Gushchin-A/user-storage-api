@@ -8,20 +8,30 @@ import java.util.HexFormat;
 import java.util.UUID;
 
 public final class IdempotencyKeyGenerator {
+    private static final String USER_ID_PART = "|userId=";
+    private static final String USER_NAME_PART = "|name=";
+    private static final String USER_AGE_PART = "|age=";
+    private static final String NULL_VALUE = "<null>";
+
+    private static final String REQUEST_UPDATE = "USER_UPDATE";
+    private static final String REQUEST_DELETE = "USER_DELETE";
 
     private IdempotencyKeyGenerator() {}
 
     public static String buildUpdateKey(UUID userId, UpdateUserRequest request) {
-        String parameters = "USER_UPDATE"
-                + "|userId=" + userId
-                + "|name=" + (request.name() != null ? request.name() : "<null>")
-                + "|age=" + (request.age() != null ? request.age() : "<null>");
+        String parameters = REQUEST_UPDATE
+                + USER_ID_PART
+                + userId
+                + USER_NAME_PART
+                + (request.name() != null ? request.name() : NULL_VALUE)
+                + USER_AGE_PART
+                + (request.age() != null ? request.age() : NULL_VALUE);
 
         return sha256(parameters);
     }
 
     public static String buildDeleteKey(UUID userId) {
-        String parameters = "USER_DELETE" + "|userId=" + userId;
+        String parameters = REQUEST_DELETE + USER_ID_PART + userId;
 
         return sha256(parameters);
     }
