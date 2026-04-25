@@ -1,5 +1,11 @@
 package com.example.andrei.gushchin.controller;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.containing;
+import static com.github.tomakehurst.wiremock.client.WireMock.deleteRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.put;
+import static com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -12,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.andrei.gushchin.IntegrationTestBase;
 import com.example.andrei.gushchin.repository.UserRepository;
+import com.github.tomakehurst.wiremock.client.WireMock;
 import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,10 +31,10 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
 
     private static final String BASE_URL = "/api/v1/users";
     private static final String USER_URL = "/api/v1/users/";
-    private static final String CREATE_USER_ROSA_JSON = "json/create-user-response.json";
-    private static final String USER_PATCH_NAME = "json/update-user-name.json";
-    private static final String USER_PATCH_NAME_AGE = "json/update-user-name-age.json";
-    private static final String EMPTY_USER_PATCH = "json/update-user-empty.json";
+    private static final String CREATE_USER_ROSA_JSON = "request-json/create-user-response.json";
+    private static final String USER_PATCH_NAME = "request-json/update-user-name.json";
+    private static final String USER_PATCH_NAME_AGE = "request-json/update-user-name-age.json";
+    private static final String EMPTY_USER_PATCH = "request-json/update-user-empty.json";
 
     private static final String MIKE = "Mike";
     private static final String ROSA = "Rosa";
@@ -100,6 +107,12 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     @Test
     void updateUserReturnUpdatedUser() throws Exception {
         // given
+        WIRE_MOCK_SERVER.stubFor(put(urlEqualTo("/users/1"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody(readJson("wiremock/update-success.json"))));
+
         String id = createUserAndReturnId();
         String patchRequest = readJson(USER_PATCH_NAME);
 
@@ -107,11 +120,14 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
         mockMvc.perform(patch(USER_URL + id)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(patchRequest))
-                // then
+                // then (verify API response)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath(NAME_FIELD).value(MIKE))
                 .andExpect(jsonPath(AGE_FIELD).value(AGE_20))
                 .andExpect(jsonPath(ID_FIELD).value(id));
+
+        // then (verify external API call)
+        WIRE_MOCK_SERVER.verify(putRequestedFor(urlEqualTo("/users/1")).withRequestBody(containing("Mike")));
     }
 
     @Test
@@ -133,6 +149,9 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     @Test
     void updateUserChangeOnlyTransferFields() throws Exception {
         // given
+        WIRE_MOCK_SERVER.stubFor(
+                put(urlEqualTo("/users/1")).willReturn(aResponse().withStatus(200)));
+
         String id = createUserAndReturnId();
         String patchRequest = readJson(USER_PATCH_NAME);
 
@@ -151,6 +170,9 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     @Test
     void updateUserChangeNameAndAgeFields() throws Exception {
         // given
+        WIRE_MOCK_SERVER.stubFor(
+                put(urlEqualTo("/users/1")).willReturn(aResponse().withStatus(200)));
+
         String id = createUserAndReturnId();
         String patchRequest = readJson(USER_PATCH_NAME_AGE);
 
@@ -168,14 +190,64 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    void deleteUserReturnNoContent() throws Exception {
+    void updateUserReturnInternalErrorWhenExternalApiFails() throws Exception {
+        // given
+        WIRE_MOCK_SERVER.stubFor(
+                put(urlEqualTo("/users/1")).willReturn(aResponse().withStatus(500)));
+
         String id = createUserAndReturnId();
+        String patchRequest = readJson(USER_PATCH_NAME);
+
+        // when
+        mockMvc.perform(patch(USER_URL + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(patchRequest))
+
+                // then (verify API response)
+                .andExpect(status().isInternalServerError());
+
+        // then (verify external API call)
+        WIRE_MOCK_SERVER.verify(putRequestedFor(urlEqualTo("/users/1")));
+    }
+
+    @Test
+    void updateUserReturnInternalErrorWhenExternalApiTimeout() throws Exception {
+        // given
+        WIRE_MOCK_SERVER.stubFor(put(urlEqualTo("/users/1"))
+                .willReturn(aResponse().withStatus(200).withFixedDelay(5_000)));
+
+        String id = createUserAndReturnId();
+        String patchRequest = readJson(USER_PATCH_NAME);
+
+        // when
+        mockMvc.perform(patch(USER_URL + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(patchRequest))
+
+                // then (verify API response)
+                .andExpect(status().isInternalServerError());
+
+        // then (verify external API call)
+        WIRE_MOCK_SERVER.verify(putRequestedFor(urlEqualTo("/users/1")));
+    }
+
+    @Test
+    void deleteUserReturnNoContent() throws Exception {
+        WIRE_MOCK_SERVER.stubFor(
+                WireMock.delete(urlEqualTo("/users/1")).willReturn(aResponse().withStatus(200)));
+
+        String id = createUserAndReturnId();
+
         mockMvc.perform(delete(USER_URL + id)).andExpect(status().isNoContent());
+        WIRE_MOCK_SERVER.verify(deleteRequestedFor(urlEqualTo("/users/1")));
     }
 
     @Test
     void deleteUserHideUserFromFindAll() throws Exception {
         // given
+        WIRE_MOCK_SERVER.stubFor(
+                WireMock.delete(urlEqualTo("/users/1")).willReturn(aResponse().withStatus(200)));
+
         String id = createUserAndReturnId();
 
         // when
@@ -186,6 +258,8 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$").isEmpty());
+
+        WIRE_MOCK_SERVER.verify(deleteRequestedFor(urlEqualTo("/users/1")));
     }
 
     private String createUserAndReturnId() throws Exception {

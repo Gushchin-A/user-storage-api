@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.example.andrei.gushchin.client.UserClient;
 import com.example.andrei.gushchin.dto.CreateUserRequest;
 import com.example.andrei.gushchin.dto.UpdateUserRequest;
 import com.example.andrei.gushchin.entity.User;
@@ -32,7 +33,8 @@ class UserServiceTest {
     private static final int ZERO = 0;
 
     private final UserRepository userRepository = mock(UserRepository.class);
-    private final UserService userService = new UserService(userRepository);
+    private final UserClient userClient = mock(UserClient.class);
+    private final UserService userService = new UserService(userRepository, userClient);
 
     @Test
     void findAllReturnListFromRepository() {
