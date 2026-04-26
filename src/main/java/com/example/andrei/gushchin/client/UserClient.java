@@ -14,9 +14,9 @@ public interface UserClient {
     @PutExchange("/{id}")
     void updateUser(
             @PathVariable Integer id,
-            @RequestHeader("Idempotency-Key") String requestId,
+            @RequestHeader("X-Idempotency-Key") String requestId,
             @RequestBody UpdateUserClientRequest request);
 
     @DeleteExchange("/{id}")
-    void deleteUser(@PathVariable Integer id, @RequestHeader("Idempotency-Key") String requestId);
+    void deleteUser(@PathVariable Integer id, @RequestHeader("X-Idempotency-Key") String requestId);
 }
