@@ -1,22 +1,14 @@
 package com.example.andrei.gushchin.service;
 
-import static com.example.andrei.gushchin.mapper.UserMapperClient.toRequestUpdateFakeStore;
-
 import com.example.andrei.gushchin.client.IdempotencyKeyGenerator;
 import com.example.andrei.gushchin.client.UserClient;
-import com.example.andrei.gushchin.client.dto.UpdateUserClientRequest;
 import com.example.andrei.gushchin.dto.CreateUserRequest;
 import com.example.andrei.gushchin.dto.UpdateUserRequest;
 import com.example.andrei.gushchin.entity.User;
-import com.example.andrei.gushchin.entity.outbox.OutboxEvent;
-import com.example.andrei.gushchin.entity.outbox.OutboxStatus;
-import com.example.andrei.gushchin.entity.outbox.OutboxTaskType;
 import com.example.andrei.gushchin.exception.UserNotFoundException;
-import com.example.andrei.gushchin.repository.OutboxEventRepository;
 import com.example.andrei.gushchin.repository.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +26,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final UserClient userClient;
-    private final OutboxEventRepository outboxEventRepository;
+    private final OutboxService outboxService;
 
     public List<User> findAll() {
         return userRepository.findAllByDeletedFalse();
@@ -79,18 +71,8 @@ public class UserService {
         payload.put("userId", id.toString());
         payload.put("action", "UPDATE");
 
-        OutboxEvent event = new OutboxEvent();
-        event.setId(UUID.randomUUID());
-        event.setType(OutboxTaskType.SEND_USER_ANALYTICS.name());
-        event.setStatus(OutboxStatus.PENDING.name());
-        event.setCreatedAt(Instant.now());
-        event.setPayload(payload);
-
-        outboxEventRepository.save(event);
-
-        UpdateUserClientRequest clientRequest = toRequestUpdateFakeStore(savedUser);
-        userClient.updateUser(
-                clientRequest.id(), IdempotencyKeyGenerator.buildUpdateKey(id, updateUserRequest), clientRequest);
+        outboxService.saveUserAnalyticsEvent(payload);
+        outboxService.processAll();
 
         return savedUser;
     }
