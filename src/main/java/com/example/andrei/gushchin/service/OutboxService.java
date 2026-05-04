@@ -36,6 +36,8 @@ public class OutboxService {
             for (OutboxStrategy strategy : strategies) {
                 if (strategy.getStrategy().name().equals(event.getType())) {
                     strategy.process(event.getPayload());
+                    event.setStatus(OutboxStatus.DONE.name());
+                    outboxEventRepository.save(event);
                     break;
                 }
             }

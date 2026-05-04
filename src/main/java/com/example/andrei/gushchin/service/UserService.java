@@ -72,7 +72,6 @@ public class UserService {
         payload.put("action", "UPDATE");
 
         outboxService.saveUserAnalyticsEvent(payload);
-        outboxService.processAll();
 
         return savedUser;
     }
