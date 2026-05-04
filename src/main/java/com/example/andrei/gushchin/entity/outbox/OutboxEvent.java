@@ -6,13 +6,16 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import org.hibernate.annotations.Type;
-
 import java.time.Instant;
 import java.util.UUID;
+import lombok.Getter;
+import lombok.Setter;
+import org.hibernate.annotations.Type;
 
 @Entity
 @Table(name = "outbox")
+@Getter
+@Setter
 public class OutboxEvent {
 
     @Id
