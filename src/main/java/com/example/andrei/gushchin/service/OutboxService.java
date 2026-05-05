@@ -32,23 +32,11 @@ public class OutboxService {
     private int batchSize;
 
     public void saveUserAnalyticsEvent(ObjectNode payload) {
-        OutboxEvent event = new OutboxEvent(
-                UUID.randomUUID(),
-                OutboxTaskType.SEND_USER_ANALYTICS.name(),
-                payload.get(IDEMPOTENCY_KEY).asText(),
-                OutboxStatus.PENDING.name(),
-                Instant.now(),
-                payload);
+        saveEvent(OutboxTaskType.SEND_USER_ANALYTICS, payload);
+    }
 
-        try {
-            outboxEventRepository.save(event);
-        } catch (DataIntegrityViolationException e) {
-            if (log.isDebugEnabled()) {
-                log.debug(
-                        "Duplicate outbox event skipped, idempotencyKey={}",
-                        payload.get(IDEMPOTENCY_KEY).asText());
-            }
-        }
+    public void saveUserDeleteAnalyticsEvent(ObjectNode payload) {
+        saveEvent(OutboxTaskType.DELETE_USER_ANALYTICS, payload);
     }
 
     public void processAll() {
@@ -73,5 +61,25 @@ public class OutboxService {
         Instant threshold = Instant.now().minus(ttl);
 
         outboxEventRepository.deleteByStatusAndCreatedAtBefore(OutboxStatus.DONE.name(), threshold);
+    }
+
+    private void saveEvent(OutboxTaskType type, ObjectNode payload) {
+        OutboxEvent event = new OutboxEvent(
+                UUID.randomUUID(),
+                type.name(),
+                payload.get(IDEMPOTENCY_KEY).asText(),
+                OutboxStatus.PENDING.name(),
+                Instant.now(),
+                payload);
+
+        try {
+            outboxEventRepository.save(event);
+        } catch (DataIntegrityViolationException e) {
+            if (log.isDebugEnabled()) {
+                log.debug(
+                        "Duplicate outbox event skipped, idempotencyKey={}",
+                        payload.get(IDEMPOTENCY_KEY).asText());
+            }
+        }
     }
 }

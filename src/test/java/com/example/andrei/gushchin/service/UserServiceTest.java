@@ -8,7 +8,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.example.andrei.gushchin.client.UserClient;
 import com.example.andrei.gushchin.dto.CreateUserRequest;
 import com.example.andrei.gushchin.dto.UpdateUserRequest;
 import com.example.andrei.gushchin.entity.User;
@@ -21,9 +20,8 @@ import org.junit.jupiter.api.Test;
 
 class UserServiceTest {
     private final UserRepository userRepository = mock(UserRepository.class);
-    private final UserClient userClient = mock(UserClient.class);
     private final OutboxService outboxService = mock(OutboxService.class);
-    private final UserService userService = new UserService(userRepository, userClient, outboxService);
+    private final UserService userService = new UserService(userRepository, outboxService);
 
     @Test
     void findAllReturnListFromRepository() {

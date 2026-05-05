@@ -1,7 +1,6 @@
 package com.example.andrei.gushchin.service;
 
 import com.example.andrei.gushchin.client.IdempotencyKeyGenerator;
-import com.example.andrei.gushchin.client.UserClient;
 import com.example.andrei.gushchin.dto.CreateUserRequest;
 import com.example.andrei.gushchin.dto.UpdateUserRequest;
 import com.example.andrei.gushchin.entity.User;
@@ -24,8 +23,10 @@ public class UserService {
     private static final String NAME_IS_REQUIRED = "Name is required";
     private static final String AGE_IS_REQUIRED = "Age is required";
 
+    private static final String IDEMPOTENCY_KEY = "idempotencyKey";
+    private static final String EXTERNAL_ID = "externalUserId";
+
     private final UserRepository userRepository;
-    private final UserClient userClient;
     private final OutboxService outboxService;
 
     public List<User> findAll() {
@@ -69,11 +70,11 @@ public class UserService {
         ObjectMapper mapper = new ObjectMapper();
         ObjectNode payload = mapper.createObjectNode();
         payload.put("userId", id.toString());
-        payload.put("externalUserId", 1);
+        payload.put(EXTERNAL_ID, 1);
         payload.put("username", savedUser.getName());
         payload.put("email", "somemail4242@yandex.ru");
         payload.put("password", "qwerty");
-        payload.put("idempotencyKey", IdempotencyKeyGenerator.buildUpdateKey(id, updateUserRequest));
+        payload.put(IDEMPOTENCY_KEY, IdempotencyKeyGenerator.buildUpdateKey(id, updateUserRequest));
 
         outboxService.saveUserAnalyticsEvent(payload);
 
@@ -88,7 +89,12 @@ public class UserService {
         user.setDeleted(true);
         userRepository.save(user);
 
-        userClient.deleteUser(1, IdempotencyKeyGenerator.buildDeleteKey(id));
+        ObjectMapper mapper = new ObjectMapper();
+        ObjectNode payload = mapper.createObjectNode();
+        payload.put(EXTERNAL_ID, 1);
+        payload.put(IDEMPOTENCY_KEY, IdempotencyKeyGenerator.buildDeleteKey(id));
+
+        outboxService.saveUserDeleteAnalyticsEvent(payload);
     }
 
     private void validateId(UUID id) {

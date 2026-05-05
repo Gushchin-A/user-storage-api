@@ -1,8 +1,5 @@
 package com.example.andrei.gushchin.controller;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
-import static com.github.tomakehurst.wiremock.client.WireMock.deleteRequestedFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -18,7 +15,6 @@ import com.example.andrei.gushchin.IntegrationTestBase;
 import com.example.andrei.gushchin.entity.outbox.OutboxEvent;
 import com.example.andrei.gushchin.repository.OutboxEventRepository;
 import com.example.andrei.gushchin.repository.UserRepository;
-import com.github.tomakehurst.wiremock.client.WireMock;
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import java.util.UUID;
@@ -30,7 +26,6 @@ import org.springframework.http.MediaType;
 @SuppressWarnings("PMD.UnitTestShouldIncludeAssert")
 class UserControllerIntegrationTest extends IntegrationTestBase {
     private static final String BASE_URL = "/api/v1/users";
-    private static final String FAKE_STORE_BASE_URL = "/users/1";
     private static final String USER_URL = "/api/v1/users/";
     private static final String CREATE_USER_ROSA_JSON = "request-json/create-user-response.json";
     private static final String USER_PATCH_NAME = "request-json/update-user-name.json";
@@ -176,20 +171,20 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
 
     @Test
     void deleteUserReturnNoContent() throws Exception {
-        WIRE_MOCK_SERVER.stubFor(WireMock.delete(urlEqualTo(FAKE_STORE_BASE_URL))
-                .willReturn(aResponse().withStatus(200)));
-
         String id = createUserAndReturnId();
-
         mockMvc.perform(delete(USER_URL + id)).andExpect(status().isNoContent());
+
+        List<OutboxEvent> events = outboxEventRepository.findAll();
+        assertEquals(1, events.size());
+
+        OutboxEvent event = events.getFirst();
+        assertEquals("DELETE_USER_ANALYTICS", event.getType());
+        assertEquals("PENDING", event.getStatus());
     }
 
     @Test
     void deleteUserHideUserFromFindAll() throws Exception {
         // given
-        WIRE_MOCK_SERVER.stubFor(WireMock.delete(urlEqualTo(FAKE_STORE_BASE_URL))
-                .willReturn(aResponse().withStatus(200)));
-
         String id = createUserAndReturnId();
 
         // when
@@ -201,7 +196,12 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$").isEmpty());
 
-        WIRE_MOCK_SERVER.verify(deleteRequestedFor(urlEqualTo(FAKE_STORE_BASE_URL)));
+        List<OutboxEvent> events = outboxEventRepository.findAll();
+        assertEquals(1, events.size());
+
+        OutboxEvent event = events.getFirst();
+        assertEquals("DELETE_USER_ANALYTICS", event.getType());
+        assertEquals("PENDING", event.getStatus());
     }
 
     private String createUserAndReturnId() throws Exception {
