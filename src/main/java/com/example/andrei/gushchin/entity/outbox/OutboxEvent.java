@@ -20,7 +20,6 @@ import org.hibernate.annotations.Type;
 @Getter
 @Setter
 public class OutboxEvent {
-
     @Id
     private UUID id;
 
@@ -31,15 +30,20 @@ public class OutboxEvent {
     @Column(nullable = false, columnDefinition = "jsonb")
     private JsonNode payload;
 
+    @Column(name = "idempotency_key", nullable = false)
+    private String idempotencyKey;
+
     @Column(nullable = false)
     private String status;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    public OutboxEvent(UUID id, String type, String status, Instant createdAt, JsonNode payload) {
+    public OutboxEvent(
+            UUID id, String type, String idempotencyKey, String status, Instant createdAt, JsonNode payload) {
         this.id = id;
         this.type = type;
+        this.idempotencyKey = idempotencyKey;
         this.status = status;
         this.createdAt = createdAt;
         this.payload = payload;

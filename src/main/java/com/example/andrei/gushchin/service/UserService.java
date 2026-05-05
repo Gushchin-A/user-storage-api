@@ -69,7 +69,11 @@ public class UserService {
         ObjectMapper mapper = new ObjectMapper();
         ObjectNode payload = mapper.createObjectNode();
         payload.put("userId", id.toString());
-        payload.put("action", "UPDATE");
+        payload.put("externalUserId", 1);
+        payload.put("username", savedUser.getName());
+        payload.put("email", "somemail4242@yandex.ru");
+        payload.put("password", "qwerty");
+        payload.put("idempotencyKey", IdempotencyKeyGenerator.buildUpdateKey(id, updateUserRequest));
 
         outboxService.saveUserAnalyticsEvent(payload);
 
