@@ -67,8 +67,7 @@ public class UserService {
 
         User savedUser = userRepository.save(user);
 
-        ObjectMapper mapper = new ObjectMapper();
-        ObjectNode payload = mapper.createObjectNode();
+        ObjectNode payload = new ObjectMapper().createObjectNode();
         payload.put("userId", id.toString());
         payload.put(EXTERNAL_ID, 1);
         payload.put("username", savedUser.getName());
@@ -76,7 +75,7 @@ public class UserService {
         payload.put("password", "qwerty");
         payload.put(IDEMPOTENCY_KEY, IdempotencyKeyGenerator.buildUpdateKey(id, updateUserRequest));
 
-        outboxService.saveUserAnalyticsEvent(payload);
+        outboxService.saveUserUpdateAnalyticsEvent(payload);
 
         return savedUser;
     }
@@ -89,8 +88,7 @@ public class UserService {
         user.setDeleted(true);
         userRepository.save(user);
 
-        ObjectMapper mapper = new ObjectMapper();
-        ObjectNode payload = mapper.createObjectNode();
+        ObjectNode payload = new ObjectMapper().createObjectNode();
         payload.put(EXTERNAL_ID, 1);
         payload.put(IDEMPOTENCY_KEY, IdempotencyKeyGenerator.buildDeleteKey(id));
 

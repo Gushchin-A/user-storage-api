@@ -112,7 +112,7 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
         assertEquals(1, events.size());
 
         OutboxEvent event = events.getFirst();
-        assertEquals("SEND_USER_ANALYTICS", event.getType());
+        assertEquals("UPDATE_USER_ANALYTICS", event.getType());
         assertEquals("PENDING", event.getStatus());
     }
 

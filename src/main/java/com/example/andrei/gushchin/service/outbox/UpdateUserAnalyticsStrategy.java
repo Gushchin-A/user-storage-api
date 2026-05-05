@@ -9,12 +9,12 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class SendUserAnalyticsStrategy implements OutboxStrategy {
+public class UpdateUserAnalyticsStrategy implements OutboxStrategy {
     private final UserClient userClient;
 
     @Override
     public OutboxTaskType getStrategy() {
-        return OutboxTaskType.SEND_USER_ANALYTICS;
+        return OutboxTaskType.UPDATE_USER_ANALYTICS;
     }
 
     @Override

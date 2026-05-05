@@ -31,7 +31,7 @@ class OutboxServiceTest {
         // given
         OutboxEvent event = new OutboxEvent(
                 UUID.randomUUID(),
-                OutboxTaskType.SEND_USER_ANALYTICS.name(),
+                OutboxTaskType.UPDATE_USER_ANALYTICS.name(),
                 "key",
                 OutboxStatus.PENDING.name(),
                 Instant.now(),
@@ -41,7 +41,7 @@ class OutboxServiceTest {
                         OutboxStatus.PENDING.name(),
                         PageRequest.of(0, 50, Sort.by("createdAt").ascending())))
                 .thenReturn(List.of(event));
-        when(outboxStrategy.getStrategy()).thenReturn(OutboxTaskType.SEND_USER_ANALYTICS);
+        when(outboxStrategy.getStrategy()).thenReturn(OutboxTaskType.UPDATE_USER_ANALYTICS);
         ReflectionTestUtils.setField(outboxService, "batchSize", 50);
 
         // when
@@ -69,7 +69,7 @@ class OutboxServiceTest {
                         OutboxStatus.PENDING.name(),
                         PageRequest.of(0, 50, Sort.by("createdAt").ascending())))
                 .thenReturn(List.of(event));
-        when(outboxStrategy.getStrategy()).thenReturn(OutboxTaskType.SEND_USER_ANALYTICS);
+        when(outboxStrategy.getStrategy()).thenReturn(OutboxTaskType.UPDATE_USER_ANALYTICS);
         ReflectionTestUtils.setField(outboxService, "batchSize", 50);
 
         // when

@@ -31,8 +31,8 @@ public class OutboxService {
     @Value("${outbox.processing.batch-size}")
     private int batchSize;
 
-    public void saveUserAnalyticsEvent(ObjectNode payload) {
-        saveEvent(OutboxTaskType.SEND_USER_ANALYTICS, payload);
+    public void saveUserUpdateAnalyticsEvent(ObjectNode payload) {
+        saveEvent(OutboxTaskType.UPDATE_USER_ANALYTICS, payload);
     }
 
     public void saveUserDeleteAnalyticsEvent(ObjectNode payload) {
