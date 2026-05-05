@@ -34,7 +34,8 @@ class UserServiceTest {
 
     private final UserRepository userRepository = mock(UserRepository.class);
     private final UserClient userClient = mock(UserClient.class);
-    private final UserService userService = new UserService(userRepository, userClient);
+    private final OutboxService outboxService = mock(OutboxService.class);
+    private final UserService userService = new UserService(userRepository, userClient, outboxService);
 
     @Test
     void findAllReturnListFromRepository() {

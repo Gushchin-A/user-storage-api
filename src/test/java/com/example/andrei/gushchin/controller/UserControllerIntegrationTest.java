@@ -1,10 +1,8 @@
 package com.example.andrei.gushchin.controller;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
-import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.deleteRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.put;
-import static com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -49,8 +47,6 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     private static final String AGE_FIELD = "$.age";
     private static final String ERROR_CODE = "$.errorCode";
     private static final String ERROR_MESSAGE = "$.message";
-
-    private static final Integer EXTERNAL_API_DELAY = 5_000;
 
     @Autowired
     private UserRepository userRepository;
@@ -123,14 +119,11 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
         mockMvc.perform(patch(USER_URL + id)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(patchRequest))
-                // then (verify API response)
+                // then
                 .andExpect(status().isOk())
                 .andExpect(jsonPath(NAME_FIELD).value(MIKE))
                 .andExpect(jsonPath(AGE_FIELD).value(AGE_20))
                 .andExpect(jsonPath(ID_FIELD).value(id));
-
-        // then (verify external API call)
-        WIRE_MOCK_SERVER.verify(putRequestedFor(urlEqualTo(FAKE_STORE_BASE_URL)).withRequestBody(containing(MIKE)));
     }
 
     @Test
@@ -190,48 +183,6 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath(NAME_FIELD).value(MIKE))
                 .andExpect(jsonPath(AGE_FIELD).value(AGE_30));
-    }
-
-    @Test
-    void updateUserReturnInternalErrorWhenExternalApiFails() throws Exception {
-        // given
-        WIRE_MOCK_SERVER.stubFor(
-                put(urlEqualTo(FAKE_STORE_BASE_URL)).willReturn(aResponse().withStatus(500)));
-
-        String id = createUserAndReturnId();
-        String patchRequest = readJson(USER_PATCH_NAME);
-
-        // when
-        mockMvc.perform(patch(USER_URL + id)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(patchRequest))
-
-                // then (verify API response)
-                .andExpect(status().isInternalServerError());
-
-        // then (verify external API call)
-        WIRE_MOCK_SERVER.verify(putRequestedFor(urlEqualTo(FAKE_STORE_BASE_URL)));
-    }
-
-    @Test
-    void updateUserReturnInternalErrorWhenExternalApiTimeout() throws Exception {
-        // given
-        WIRE_MOCK_SERVER.stubFor(put(urlEqualTo(FAKE_STORE_BASE_URL))
-                .willReturn(aResponse().withStatus(200).withFixedDelay(EXTERNAL_API_DELAY)));
-
-        String id = createUserAndReturnId();
-        String patchRequest = readJson(USER_PATCH_NAME);
-
-        // when
-        mockMvc.perform(patch(USER_URL + id)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(patchRequest))
-
-                // then (verify API response)
-                .andExpect(status().isInternalServerError());
-
-        // then (verify external API call)
-        WIRE_MOCK_SERVER.verify(putRequestedFor(urlEqualTo(FAKE_STORE_BASE_URL)));
     }
 
     @Test

@@ -26,6 +26,8 @@ public class OutboxService {
     private final OutboxEventRepository outboxEventRepository;
     private final List<OutboxStrategy> strategies;
 
+    private static final String IDEMPOTENCY_KEY = "idempotencyKey";
+
     @Value("${outbox.processing.batch-size}")
     private int batchSize;
 
@@ -33,7 +35,7 @@ public class OutboxService {
         OutboxEvent event = new OutboxEvent(
                 UUID.randomUUID(),
                 OutboxTaskType.SEND_USER_ANALYTICS.name(),
-                payload.get("idempotencyKey").asText(),
+                payload.get(IDEMPOTENCY_KEY).asText(),
                 OutboxStatus.PENDING.name(),
                 Instant.now(),
                 payload);
@@ -41,9 +43,11 @@ public class OutboxService {
         try {
             outboxEventRepository.save(event);
         } catch (DataIntegrityViolationException e) {
-            log.debug(
-                    "Duplicate outbox event skipped, idempotencyKey={}",
-                    payload.get("idempotencyKey").asText());
+            if (log.isDebugEnabled()) {
+                log.debug(
+                        "Duplicate outbox event skipped, idempotencyKey={}",
+                        payload.get(IDEMPOTENCY_KEY).asText());
+            }
         }
     }
 
