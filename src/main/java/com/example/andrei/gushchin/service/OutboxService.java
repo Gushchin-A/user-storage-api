@@ -14,6 +14,9 @@ import java.util.UUID;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -21,6 +24,9 @@ import org.springframework.stereotype.Service;
 public class OutboxService {
     private final OutboxEventRepository outboxEventRepository;
     private final List<OutboxStrategy> strategies;
+
+    @Value("${outbox.processing.batch-size}")
+    private int batchSize;
 
     public void saveUserAnalyticsEvent(ObjectNode payload) {
         OutboxEvent event = new OutboxEvent(
@@ -34,7 +40,10 @@ public class OutboxService {
     }
 
     public void processAll() {
-        List<OutboxEvent> events = outboxEventRepository.findAllByStatus(OutboxStatus.PENDING.name());
+        List<OutboxEvent> events = outboxEventRepository.findAllByStatus(
+                OutboxStatus.PENDING.name(),
+                PageRequest.of(0, batchSize, Sort.by("createdAt").ascending())
+        );
 
         for (OutboxEvent event : events) {
             for (OutboxStrategy strategy : strategies) {
