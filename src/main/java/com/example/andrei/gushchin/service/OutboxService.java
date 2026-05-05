@@ -6,9 +6,13 @@ import com.example.andrei.gushchin.entity.outbox.OutboxTaskType;
 import com.example.andrei.gushchin.repository.OutboxEventRepository;
 import com.example.andrei.gushchin.service.outbox.OutboxStrategy;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -42,5 +46,15 @@ public class OutboxService {
                 }
             }
         }
+    }
+
+    @Transactional
+    public void cleanupOldEvents(Duration ttl) {
+        Instant threshold = Instant.now().minus(ttl);
+
+        outboxEventRepository.deleteByStatusAndCreatedAtBefore(
+                OutboxStatus.DONE.name(),
+                threshold
+        );
     }
 }
