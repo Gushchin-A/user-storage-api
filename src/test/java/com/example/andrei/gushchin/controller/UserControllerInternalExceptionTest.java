@@ -16,7 +16,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 @SuppressWarnings("PMD.UnitTestShouldIncludeAssert")
 class UserControllerInternalExceptionTest {
-
     private MockMvc mockMvc;
     private UserService userService;
 

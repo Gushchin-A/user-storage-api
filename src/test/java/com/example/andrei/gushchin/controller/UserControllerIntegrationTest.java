@@ -2,9 +2,9 @@ package com.example.andrei.gushchin.controller;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.deleteRequestedFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.put;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.hamcrest.Matchers.startsWith;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -15,9 +15,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.andrei.gushchin.IntegrationTestBase;
+import com.example.andrei.gushchin.entity.outbox.OutboxEvent;
+import com.example.andrei.gushchin.repository.OutboxEventRepository;
 import com.example.andrei.gushchin.repository.UserRepository;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.jayway.jsonpath.JsonPath;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,7 +29,6 @@ import org.springframework.http.MediaType;
 
 @SuppressWarnings("PMD.UnitTestShouldIncludeAssert")
 class UserControllerIntegrationTest extends IntegrationTestBase {
-
     private static final String BASE_URL = "/api/v1/users";
     private static final String FAKE_STORE_BASE_URL = "/users/1";
     private static final String USER_URL = "/api/v1/users/";
@@ -34,26 +36,18 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
     private static final String USER_PATCH_NAME = "request-json/update-user-name.json";
     private static final String USER_PATCH_NAME_AGE = "request-json/update-user-name-age.json";
     private static final String EMPTY_USER_PATCH = "request-json/update-user-empty.json";
-
-    private static final String MIKE = "Mike";
-    private static final String ROSA = "Rosa";
-    private static final int AGE_20 = 20;
-    private static final int AGE_30 = 30;
-
     private static final String LOCATION = "Location";
-
-    private static final String ID_FIELD = "$.id";
-    private static final String NAME_FIELD = "$.name";
-    private static final String AGE_FIELD = "$.age";
-    private static final String ERROR_CODE = "$.errorCode";
-    private static final String ERROR_MESSAGE = "$.message";
 
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private OutboxEventRepository outboxEventRepository;
+
     @BeforeEach
     void setUp() {
         userRepository.deleteAll();
+        outboxEventRepository.deleteAll();
     }
 
     @Test
@@ -71,7 +65,7 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isCreated())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(content().json(readJson(CREATE_USER_ROSA_JSON)))
-                .andExpect(jsonPath(ID_FIELD).exists());
+                .andExpect(jsonPath("$.id").exists());
     }
 
     @Test
@@ -89,9 +83,9 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
         mockMvc.perform(get(USER_URL + id))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath(NAME_FIELD).value(ROSA))
-                .andExpect(jsonPath(AGE_FIELD).value(AGE_20))
-                .andExpect(jsonPath(ID_FIELD).value(id));
+                .andExpect(jsonPath("$.name").value("Rosa"))
+                .andExpect(jsonPath("$.age").value(20))
+                .andExpect(jsonPath("$.id").value(id));
     }
 
     @Test
@@ -99,19 +93,13 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
         String id = UUID.randomUUID().toString();
         mockMvc.perform(get(USER_URL + id))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath(ERROR_CODE).value("USER_NOT_FOUND"))
-                .andExpect(jsonPath(ERROR_MESSAGE).value("User not found: " + id));
+                .andExpect(jsonPath("$.errorCode").value("USER_NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("User not found: " + id));
     }
 
     @Test
     void updateUserReturnUpdatedUser() throws Exception {
         // given
-        WIRE_MOCK_SERVER.stubFor(put(urlEqualTo(FAKE_STORE_BASE_URL))
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader("Content-Type", "application/json")
-                        .withBody(readJson("wiremock/update-success.json"))));
-
         String id = createUserAndReturnId();
         String patchRequest = readJson(USER_PATCH_NAME);
 
@@ -121,9 +109,16 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
                         .content(patchRequest))
                 // then
                 .andExpect(status().isOk())
-                .andExpect(jsonPath(NAME_FIELD).value(MIKE))
-                .andExpect(jsonPath(AGE_FIELD).value(AGE_20))
-                .andExpect(jsonPath(ID_FIELD).value(id));
+                .andExpect(jsonPath("$.name").value("Mike"))
+                .andExpect(jsonPath("$.age").value(20))
+                .andExpect(jsonPath("$.id").value(id));
+
+        List<OutboxEvent> events = outboxEventRepository.findAll();
+        assertEquals(1, events.size());
+
+        OutboxEvent event = events.getFirst();
+        assertEquals("SEND_USER_ANALYTICS", event.getType());
+        assertEquals("PENDING", event.getStatus());
     }
 
     @Test
@@ -138,16 +133,13 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
                         .content(patchRequest))
                 // then
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath(ERROR_CODE).value("BAD_REQUEST"))
-                .andExpect(jsonPath(ERROR_MESSAGE).value("Name or Age is required"));
+                .andExpect(jsonPath("$.errorCode").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.message").value("Name or Age is required"));
     }
 
     @Test
     void updateUserChangeOnlyTransferFields() throws Exception {
         // given
-        WIRE_MOCK_SERVER.stubFor(
-                put(urlEqualTo(FAKE_STORE_BASE_URL)).willReturn(aResponse().withStatus(200)));
-
         String id = createUserAndReturnId();
         String patchRequest = readJson(USER_PATCH_NAME);
 
@@ -159,16 +151,13 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
         // then
         mockMvc.perform(get(USER_URL + id))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath(NAME_FIELD).value(MIKE))
-                .andExpect(jsonPath(AGE_FIELD).value(AGE_20));
+                .andExpect(jsonPath("$.name").value("Mike"))
+                .andExpect(jsonPath("$.age").value(20));
     }
 
     @Test
     void updateUserChangeNameAndAgeFields() throws Exception {
         // given
-        WIRE_MOCK_SERVER.stubFor(
-                put(urlEqualTo(FAKE_STORE_BASE_URL)).willReturn(aResponse().withStatus(200)));
-
         String id = createUserAndReturnId();
         String patchRequest = readJson(USER_PATCH_NAME_AGE);
 
@@ -181,8 +170,8 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
         // then
         mockMvc.perform(get(USER_URL + id))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath(NAME_FIELD).value(MIKE))
-                .andExpect(jsonPath(AGE_FIELD).value(AGE_30));
+                .andExpect(jsonPath("$.name").value("Mike"))
+                .andExpect(jsonPath("$.age").value(30));
     }
 
     @Test
@@ -193,7 +182,6 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
         String id = createUserAndReturnId();
 
         mockMvc.perform(delete(USER_URL + id)).andExpect(status().isNoContent());
-        WIRE_MOCK_SERVER.verify(deleteRequestedFor(urlEqualTo(FAKE_STORE_BASE_URL)));
     }
 
     @Test
@@ -225,6 +213,6 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
                 .getResponse()
                 .getContentAsString();
 
-        return JsonPath.read(responseCreatedUser, ID_FIELD);
+        return JsonPath.read(responseCreatedUser, "$.id");
     }
 }

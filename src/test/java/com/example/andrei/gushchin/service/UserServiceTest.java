@@ -20,18 +20,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class UserServiceTest {
-
-    private static final String RAYMOND = "Raymond";
-    private static final String TERRY = "Terry";
-    private static final String ROSA = "Rosa";
-    private static final String NEW = "NewName";
-    private static final String OLD = "OldName";
-    private static final int AGE_52 = 52;
-    private static final int AGE_40 = 40;
-    private static final int AGE_25 = 25;
-    private static final int NEGATIVE_10 = -10;
-    private static final int ZERO = 0;
-
     private final UserRepository userRepository = mock(UserRepository.class);
     private final UserClient userClient = mock(UserClient.class);
     private final OutboxService outboxService = mock(OutboxService.class);
@@ -41,11 +29,11 @@ class UserServiceTest {
     void findAllReturnListFromRepository() {
         // given
         UUID id1 = UUID.randomUUID();
-        User user1 = new User(RAYMOND, AGE_52);
+        User user1 = new User("Raymond", 52);
         user1.setId(id1);
 
         UUID id2 = UUID.randomUUID();
-        User user2 = new User(TERRY, AGE_40);
+        User user2 = new User("Terry", 40);
         user2.setId(id2);
 
         List<User> expected = List.of(user1, user2);
@@ -63,7 +51,7 @@ class UserServiceTest {
     void findIdReturnUserFromRepository() {
         // given
         UUID id = UUID.randomUUID();
-        User expected = new User(RAYMOND, AGE_52);
+        User expected = new User("Raymond", 52);
         expected.setId(id);
         when(userRepository.findByIdAndDeletedFalse(id)).thenReturn(Optional.of(expected));
 
@@ -78,15 +66,15 @@ class UserServiceTest {
     @Test
     void createUserReturnCreatedUserFromRepository() {
         // given
-        CreateUserRequest request = new CreateUserRequest(ROSA, AGE_25);
+        CreateUserRequest request = new CreateUserRequest("Rosa", 25);
         when(userRepository.save(any(User.class))).thenAnswer(invocationOnMock -> invocationOnMock.getArgument(0));
 
         // when
         User created = userService.create(request);
 
         // then
-        assertEquals(ROSA, created.getName());
-        assertEquals(AGE_25, created.getAge());
+        assertEquals("Rosa", created.getName());
+        assertEquals(25, created.getAge());
         verify(userRepository).save(any(User.class));
     }
 
@@ -98,22 +86,22 @@ class UserServiceTest {
 
     @Test
     void createUserWithNameIsBlank() {
-        CreateUserRequest request = new CreateUserRequest(" ", AGE_25);
+        CreateUserRequest request = new CreateUserRequest(" ", 25);
         assertThrows(IllegalArgumentException.class, () -> userService.create(request));
         verifyNoInteractions(userRepository);
     }
 
     @Test
     void createUserWithAgeIsNull() {
-        CreateUserRequest request = new CreateUserRequest(ROSA, null);
+        CreateUserRequest request = new CreateUserRequest("Rosa", null);
         assertThrows(IllegalArgumentException.class, () -> userService.create(request));
         verifyNoInteractions(userRepository);
     }
 
     @Test
     void createUserWithAgeIsNegativeOrZero() {
-        CreateUserRequest request1 = new CreateUserRequest(ROSA, NEGATIVE_10);
-        CreateUserRequest request2 = new CreateUserRequest(ROSA, ZERO);
+        CreateUserRequest request1 = new CreateUserRequest("Rosa", -10);
+        CreateUserRequest request2 = new CreateUserRequest("Rosa", 0);
 
         assertThrows(IllegalArgumentException.class, () -> userService.create(request1));
         assertThrows(IllegalArgumentException.class, () -> userService.create(request2));
@@ -139,9 +127,9 @@ class UserServiceTest {
     void updateChangeOnlyTransferredFields() {
         // given
         UUID id = UUID.randomUUID();
-        User existing = new User(OLD, AGE_25);
+        User existing = new User("OldName", 25);
         existing.setId(id);
-        UpdateUserRequest patch = new UpdateUserRequest(NEW, null);
+        UpdateUserRequest patch = new UpdateUserRequest("NewName", null);
 
         when(userRepository.findByIdAndDeletedFalse(id)).thenReturn(Optional.of(existing));
         when(userRepository.save(any(User.class))).thenAnswer(invocationOnMock -> invocationOnMock.getArgument(0));
@@ -153,14 +141,14 @@ class UserServiceTest {
         verify(userRepository).findByIdAndDeletedFalse(id);
         verify(userRepository).save(any(User.class));
         assertEquals(id, updated.getId());
-        assertEquals(NEW, updated.getName());
-        assertEquals(AGE_25, updated.getAge());
+        assertEquals("NewName", updated.getName());
+        assertEquals(25, updated.getAge());
     }
 
     @Test
     void updateUserNotFound() {
         UUID id = UUID.randomUUID();
-        UpdateUserRequest patch = new UpdateUserRequest(ROSA, AGE_25);
+        UpdateUserRequest patch = new UpdateUserRequest("Rosa", 25);
 
         when(userRepository.findByIdAndDeletedFalse(id)).thenReturn(Optional.empty());
         assertThrows(UserNotFoundException.class, () -> userService.update(id, patch));
@@ -180,7 +168,7 @@ class UserServiceTest {
     void deleteByIdCallRepositoryWhenUserDeleted() {
         // given
         UUID id = UUID.randomUUID();
-        User existing = new User(ROSA, AGE_25);
+        User existing = new User("Rosa", 25);
         existing.setId(id);
 
         when(userRepository.findByIdAndDeletedFalse(id)).thenReturn(Optional.of(existing));
@@ -226,7 +214,7 @@ class UserServiceTest {
 
     @Test
     void createUserWithNameIsNull() {
-        CreateUserRequest request = new CreateUserRequest(null, AGE_25);
+        CreateUserRequest request = new CreateUserRequest(null, 25);
 
         assertThrows(IllegalArgumentException.class, () -> userService.create(request));
         verifyNoInteractions(userRepository);
