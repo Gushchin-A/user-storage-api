@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.andrei.gushchin.IntegrationTestBase;
 import com.example.andrei.gushchin.entity.outbox.OutboxEvent;
+import com.example.andrei.gushchin.entity.outbox.OutboxStatus;
+import com.example.andrei.gushchin.entity.outbox.OutboxTaskType;
 import com.example.andrei.gushchin.repository.OutboxEventRepository;
 import com.example.andrei.gushchin.repository.UserRepository;
 import com.jayway.jsonpath.JsonPath;
@@ -112,8 +114,8 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
         assertEquals(1, events.size());
 
         OutboxEvent event = events.getFirst();
-        assertEquals("UPDATE_USER_ANALYTICS", event.getType());
-        assertEquals("PENDING", event.getStatus());
+        assertEquals(OutboxTaskType.UPDATE_USER_ANALYTICS, event.getType());
+        assertEquals(OutboxStatus.PENDING, event.getStatus());
     }
 
     @Test
@@ -178,8 +180,8 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
         assertEquals(1, events.size());
 
         OutboxEvent event = events.getFirst();
-        assertEquals("DELETE_USER_ANALYTICS", event.getType());
-        assertEquals("PENDING", event.getStatus());
+        assertEquals(OutboxTaskType.DELETE_USER_ANALYTICS, event.getType());
+        assertEquals(OutboxStatus.PENDING, event.getStatus());
     }
 
     @Test
@@ -200,8 +202,8 @@ class UserControllerIntegrationTest extends IntegrationTestBase {
         assertEquals(1, events.size());
 
         OutboxEvent event = events.getFirst();
-        assertEquals("DELETE_USER_ANALYTICS", event.getType());
-        assertEquals("PENDING", event.getStatus());
+        assertEquals(OutboxTaskType.DELETE_USER_ANALYTICS, event.getType());
+        assertEquals(OutboxStatus.PENDING, event.getStatus());
     }
 
     private String createUserAndReturnId() throws Exception {

@@ -13,6 +13,7 @@ import com.example.andrei.gushchin.dto.UpdateUserRequest;
 import com.example.andrei.gushchin.entity.User;
 import com.example.andrei.gushchin.exception.UserNotFoundException;
 import com.example.andrei.gushchin.repository.UserRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,7 +22,8 @@ import org.junit.jupiter.api.Test;
 class UserServiceTest {
     private final UserRepository userRepository = mock(UserRepository.class);
     private final OutboxService outboxService = mock(OutboxService.class);
-    private final UserService userService = new UserService(userRepository, outboxService);
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final UserService userService = new UserService(userRepository, outboxService, objectMapper);
 
     @Test
     void findAllReturnListFromRepository() {

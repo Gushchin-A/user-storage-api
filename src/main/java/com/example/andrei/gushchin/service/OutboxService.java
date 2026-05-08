@@ -10,11 +10,11 @@ import jakarta.transaction.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -24,34 +24,30 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class OutboxService {
     private final OutboxEventRepository outboxEventRepository;
-    private final List<OutboxStrategy> strategies;
-
-    private static final String IDEMPOTENCY_KEY = "idempotencyKey";
+    private final Map<OutboxTaskType, OutboxStrategy> strategies;
 
     @Value("${outbox.processing.batch-size}")
     private int batchSize;
 
     public void saveUserUpdateAnalyticsEvent(ObjectNode payload) {
-        saveEvent(OutboxTaskType.UPDATE_USER_ANALYTICS, payload);
+        createEvent(OutboxTaskType.UPDATE_USER_ANALYTICS, payload);
     }
 
     public void saveUserDeleteAnalyticsEvent(ObjectNode payload) {
-        saveEvent(OutboxTaskType.DELETE_USER_ANALYTICS, payload);
+        createEvent(OutboxTaskType.DELETE_USER_ANALYTICS, payload);
     }
 
     public void processAll() {
         List<OutboxEvent> events = outboxEventRepository.findAllByStatus(
-                OutboxStatus.PENDING.name(),
+                OutboxStatus.PENDING,
                 PageRequest.of(0, batchSize, Sort.by("createdAt").ascending()));
 
         for (OutboxEvent event : events) {
-            for (OutboxStrategy strategy : strategies) {
-                if (strategy.getStrategy().name().equals(event.getType())) {
-                    strategy.process(event.getPayload());
-                    event.setStatus(OutboxStatus.DONE.name());
-                    outboxEventRepository.save(event);
-                    break;
-                }
+            OutboxStrategy strategy = strategies.get(event.getType());
+            if (strategy != null) {
+                strategy.process(event);
+                event.setStatus(OutboxStatus.DONE);
+                outboxEventRepository.save(event);
             }
         }
     }
@@ -60,26 +56,12 @@ public class OutboxService {
     public void cleanupOldEvents(Duration ttl) {
         Instant threshold = Instant.now().minus(ttl);
 
-        outboxEventRepository.deleteByStatusAndCreatedAtBefore(OutboxStatus.DONE.name(), threshold);
+        outboxEventRepository.deleteByStatusAndCreatedAtBefore(OutboxStatus.DONE, threshold);
     }
 
-    private void saveEvent(OutboxTaskType type, ObjectNode payload) {
-        OutboxEvent event = new OutboxEvent(
-                UUID.randomUUID(),
-                type.name(),
-                payload.get(IDEMPOTENCY_KEY).asText(),
-                OutboxStatus.PENDING.name(),
-                Instant.now(),
-                payload);
+    private void createEvent(OutboxTaskType type, ObjectNode payload) {
+        OutboxEvent event = new OutboxEvent(UUID.randomUUID(), type, OutboxStatus.PENDING, payload);
 
-        try {
-            outboxEventRepository.save(event);
-        } catch (DataIntegrityViolationException e) {
-            if (log.isDebugEnabled()) {
-                log.debug(
-                        "Duplicate outbox event skipped, idempotencyKey={}",
-                        payload.get(IDEMPOTENCY_KEY).asText());
-            }
-        }
+        outboxEventRepository.save(event);
     }
 }

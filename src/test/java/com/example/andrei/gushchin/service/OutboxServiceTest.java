@@ -13,8 +13,8 @@ import com.example.andrei.gushchin.entity.outbox.OutboxTaskType;
 import com.example.andrei.gushchin.repository.OutboxEventRepository;
 import com.example.andrei.gushchin.service.outbox.OutboxStrategy;
 import com.fasterxml.jackson.databind.JsonNode;
-import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
@@ -24,69 +24,56 @@ import org.springframework.test.util.ReflectionTestUtils;
 class OutboxServiceTest {
     private final OutboxEventRepository outboxEventRepository = mock(OutboxEventRepository.class);
     private final OutboxStrategy outboxStrategy = mock(OutboxStrategy.class);
-    private final OutboxService outboxService = new OutboxService(outboxEventRepository, List.of(outboxStrategy));
+    private final OutboxService outboxService =
+            new OutboxService(outboxEventRepository, Map.of(OutboxTaskType.UPDATE_USER_ANALYTICS, outboxStrategy));
 
     @Test
     void processAllShouldProcessPendingEvents() {
         // given
         OutboxEvent event = new OutboxEvent(
-                UUID.randomUUID(),
-                OutboxTaskType.UPDATE_USER_ANALYTICS.name(),
-                "key",
-                OutboxStatus.PENDING.name(),
-                Instant.now(),
-                mock(JsonNode.class));
+                UUID.randomUUID(), OutboxTaskType.UPDATE_USER_ANALYTICS, OutboxStatus.PENDING, mock(JsonNode.class));
 
         when(outboxEventRepository.findAllByStatus(
-                        OutboxStatus.PENDING.name(),
+                        OutboxStatus.PENDING,
                         PageRequest.of(0, 50, Sort.by("createdAt").ascending())))
                 .thenReturn(List.of(event));
-        when(outboxStrategy.getStrategy()).thenReturn(OutboxTaskType.UPDATE_USER_ANALYTICS);
         ReflectionTestUtils.setField(outboxService, "batchSize", 50);
 
         // when
         outboxService.processAll();
 
         // then
-        assertEquals(OutboxStatus.DONE.name(), event.getStatus());
-        verify(outboxStrategy).process(event.getPayload());
+        assertEquals(OutboxStatus.DONE, event.getStatus());
+        verify(outboxStrategy).process(event);
         verify(outboxEventRepository).save(event);
-        verify(outboxStrategy).getStrategy();
     }
 
     @Test
     void processAllShouldSkipEventWhenStrategyNotFound() {
         // given
         OutboxEvent event = new OutboxEvent(
-                UUID.randomUUID(),
-                "NOT_FOUND_TYPE",
-                "key",
-                OutboxStatus.PENDING.name(),
-                Instant.now(),
-                mock(JsonNode.class));
+                UUID.randomUUID(), OutboxTaskType.DELETE_USER_ANALYTICS, OutboxStatus.PENDING, mock(JsonNode.class));
 
         when(outboxEventRepository.findAllByStatus(
-                        OutboxStatus.PENDING.name(),
+                        OutboxStatus.PENDING,
                         PageRequest.of(0, 50, Sort.by("createdAt").ascending())))
                 .thenReturn(List.of(event));
-        when(outboxStrategy.getStrategy()).thenReturn(OutboxTaskType.UPDATE_USER_ANALYTICS);
         ReflectionTestUtils.setField(outboxService, "batchSize", 50);
 
         // when
         outboxService.processAll();
 
         // then
-        assertEquals(OutboxStatus.PENDING.name(), event.getStatus());
+        assertEquals(OutboxStatus.PENDING, event.getStatus());
         verify(outboxEventRepository, never()).save(event);
-        verify(outboxStrategy, never()).process(event.getPayload());
-        verify(outboxStrategy).getStrategy();
+        verify(outboxStrategy, never()).process(event);
     }
 
     @Test
     void processAllShouldDoNothingWhenNoPendingEvents() {
         // given
         when(outboxEventRepository.findAllByStatus(
-                        OutboxStatus.PENDING.name(),
+                        OutboxStatus.PENDING,
                         PageRequest.of(0, 50, Sort.by("createdAt").ascending())))
                 .thenReturn(List.of());
         ReflectionTestUtils.setField(outboxService, "batchSize", 50);
@@ -95,7 +82,6 @@ class OutboxServiceTest {
         outboxService.processAll();
 
         // then
-        verify(outboxStrategy, never()).getStrategy();
         verify(outboxStrategy, never()).process(any());
         verify(outboxEventRepository, never()).save(any());
     }

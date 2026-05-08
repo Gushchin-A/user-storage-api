@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.vladmihalcea.hibernate.type.json.JsonType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
@@ -12,6 +14,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.Type;
 
 @Entity
@@ -23,29 +26,26 @@ public class OutboxEvent {
     @Id
     private UUID id;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String type;
+    private OutboxTaskType type;
 
     @Type(JsonType.class)
     @Column(nullable = false, columnDefinition = "jsonb")
     private JsonNode payload;
 
-    @Column(name = "idempotency_key", nullable = false)
-    private String idempotencyKey;
-
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String status;
+    private OutboxStatus status;
 
+    @CreationTimestamp
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    public OutboxEvent(
-            UUID id, String type, String idempotencyKey, String status, Instant createdAt, JsonNode payload) {
+    public OutboxEvent(UUID id, OutboxTaskType type, OutboxStatus status, JsonNode payload) {
         this.id = id;
         this.type = type;
-        this.idempotencyKey = idempotencyKey;
         this.status = status;
-        this.createdAt = createdAt;
         this.payload = payload;
     }
 }
