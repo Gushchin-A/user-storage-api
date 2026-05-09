@@ -4,9 +4,9 @@ import com.example.andrei.gushchin.client.UserClient;
 import com.example.andrei.gushchin.entity.outbox.OutboxEvent;
 import com.example.andrei.gushchin.entity.outbox.OutboxTaskType;
 import com.example.andrei.gushchin.service.outbox.payload.DeleteUserAnalyticsPayload;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -20,16 +20,11 @@ public class DeleteUserAnalyticsStrategy implements OutboxStrategy {
         return OutboxTaskType.DELETE_USER_ANALYTICS;
     }
 
+    @SneakyThrows
     @Override
     public void process(OutboxEvent event) {
-        DeleteUserAnalyticsPayload payload;
-
-        try {
-            payload = objectMapper.treeToValue(event.getPayload(), DeleteUserAnalyticsPayload.class);
-        } catch (JsonProcessingException ex) {
-            throw new IllegalStateException("Failed to read delete user payload", ex);
-        }
-
+        DeleteUserAnalyticsPayload payload =
+                objectMapper.treeToValue(event.getPayload(), DeleteUserAnalyticsPayload.class);
         userClient.deleteUser(payload.externalUserId(), event.getId().toString());
     }
 }
